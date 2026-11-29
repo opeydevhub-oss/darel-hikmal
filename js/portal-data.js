@@ -371,6 +371,14 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                       kind: "table", caption: "My fee records",
                       columns: ["Description", "Amount due", "Paid", "Balance", "Due date", "Status", "Receipts"],
                       rows: fees.map(function (fee) { var receipts = (fee.payments || []).filter(function (p) { return p.status === "recorded"; }).map(function (p) { return p.reference + " (" + money(Number(p.amount_kobo || 0) / 100) + " · " + fmtDate(p.paid_at) + ")"; }).join("; ") || "No receipts yet"; return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), money(feePaid(fee) / 100), money(feeBalance(fee) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", feeStatus(fee), receipts]; }),
+                    rowActions: fees.map(function (fee) {
+                      return (fee.payments || []).filter(function (payment) { return payment.status === "recorded"; })
+                        .map(function (payment) { return { id: payment.id, label: payment.reference }; });
+                    }),
+                      rowActions: fees.map(function (fee) {
+                        return (fee.payments || []).filter(function (payment) { return payment.status === "recorded"; })
+                          .map(function (payment) { return { id: payment.id, label: payment.reference }; });
+                      }),
                       emptyMessage: "No fee records are available yet."
                     }
                   ],
