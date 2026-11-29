@@ -86,11 +86,12 @@
 
   function receiptHtml(receipt, fee, student, term, payment) {
     var name = fullName(student);
+    var logoUrl = new URL("images/SCHOOL_LOGO.png", window.location.href).href;
     var session = term && term.academic_sessions && term.academic_sessions.name
       ? term.academic_sessions.name : "";
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt ' +
       esc(receipt.receipt_number || payment.reference) +
-      '</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:0;padding:32px;background:#fff}.receipt{max-width:720px;margin:0 auto;border:1px solid #d8dee8;padding:34px}.top{text-align:center;border-bottom:2px solid #b99a3b;padding-bottom:20px;margin-bottom:24px}.top img{width:70px;height:70px;object-fit:contain}.top h1{font-size:22px;margin:8px 0 4px}.top p{margin:4px 0;color:#596579;font-size:13px}.tag{display:inline-block;margin-top:14px;padding:7px 13px;border:1px solid #b99a3b;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px}.receipt h2{font-size:18px;margin:0 0 18px}.meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:22px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{padding:12px;border:1px solid #e3e7ee;border-radius:6px}.field small{display:block;color:#687386;margin-bottom:5px}.field strong{font-size:14px;overflow-wrap:anywhere}.amount{margin-top:18px;padding:18px;background:#f7f5ee;border-left:4px solid #b99a3b}.amount small{display:block;color:#687386}.amount strong{font-size:26px}.note{margin-top:22px;font-size:12px;line-height:1.6;color:#596579}.sign{display:flex;justify-content:space-between;margin-top:54px;font-size:12px}.sign span{border-top:1px solid #8a93a3;padding-top:8px;width:42%;text-align:center}.print{display:block;margin:22px auto 0;padding:12px 24px;border:0;border-radius:5px;background:#123066;color:white;font-weight:700;cursor:pointer}@media print{body{padding:0}.receipt{border:0;max-width:none;padding:18mm}.print{display:none}}@media(max-width:560px){body{padding:10px}.receipt{padding:18px}.grid{grid-template-columns:1fr}.meta{display:block}}</style></head><body><main class="receipt"><header class="top"><img src="images/SCHOOL_LOGO.png" alt="School logo"><h1>Darel Hikmah International Academy</h1><p>Education for Positive Change</p><p>No. 66 Zone C Sokale, Duste Alhaji, Abuja, FCT, Nigeria</p><span class="tag">OFFICIAL PAYMENT RECEIPT</span></header><div class="meta"><strong>Receipt No: ' +
+      '</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:0;padding:32px;background:#fff}.receipt{max-width:720px;margin:0 auto;border:1px solid #d8dee8;padding:34px}.top{text-align:center;border-bottom:2px solid #b99a3b;padding-bottom:20px;margin-bottom:24px}.top img{width:70px;height:70px;object-fit:contain}.top h1{font-size:22px;margin:8px 0 4px}.top p{margin:4px 0;color:#596579;font-size:13px}.tag{display:inline-block;margin-top:14px;padding:7px 13px;border:1px solid #b99a3b;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px}.receipt h2{font-size:18px;margin:0 0 18px}.meta{display:flex;justify-content:space-between;gap:16px;margin-bottom:22px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{padding:12px;border:1px solid #e3e7ee;border-radius:6px}.field small{display:block;color:#687386;margin-bottom:5px}.field strong{font-size:14px;overflow-wrap:anywhere}.amount{margin-top:18px;padding:18px;background:#f7f5ee;border-left:4px solid #b99a3b}.amount small{display:block;color:#687386}.amount strong{font-size:26px}.note{margin-top:22px;font-size:12px;line-height:1.6;color:#596579}.sign{display:flex;justify-content:space-between;margin-top:54px;font-size:12px}.sign span{border-top:1px solid #8a93a3;padding-top:8px;width:42%;text-align:center}.print{display:block;margin:22px auto 0;padding:12px 24px;border:0;border-radius:5px;background:#123066;color:white;font-weight:700;cursor:pointer}@media print{body{padding:0}.receipt{border:0;max-width:none;padding:18mm}.print{display:none}}@media(max-width:560px){body{padding:10px}.receipt{padding:18px}.grid{grid-template-columns:1fr}.meta{display:block}}</style></head><body><main class="receipt"><header class="top"><img src="' + esc(logoUrl) + '" alt="School logo"><h1>Darel Hikmah International Academy</h1><p>Education for Positive Change</p><p>No. 66 Zone C Sokale, Duste Alhaji, Abuja, FCT, Nigeria</p><span class="tag">OFFICIAL PAYMENT RECEIPT</span></header><div class="meta"><strong>Receipt No: ' +
       esc(receipt.receipt_number || payment.reference) + '</strong><span>Date: ' + esc(dateLabel(payment.paid_at)) +
       '</span></div><h2>Payment details</h2><div class="grid"><div class="field"><small>Student name</small><strong>' + esc(name) +
       '</strong></div><div class="field"><small>Admission number</small><strong>' + esc(student && student.admission_no || "—") +
@@ -102,8 +103,8 @@
       '</strong></div><p class="note">This receipt confirms that the school has recorded the payment shown above. Please keep this receipt for your records. The payment balance shown on the student's portal is based on all recorded payments against this fee.</p><div class="sign"><span>School authorised signature</span><span>School stamp</span></div><button class="print" onclick="window.print()">Print receipt</button></main></body></html>';
   }
 
-  function openReceipt(receipt, fee, payment) {
-    var popup = window.open("", "_blank");
+  function openReceipt(receipt, fee, payment, popup) {
+    popup = popup || window.open("", "_blank");
     if (!popup) {
       window.alert("Your browser blocked the receipt window. Allow pop-ups for this school portal, then select Print receipt again.");
       return;
@@ -135,12 +136,13 @@
       }
       var printButton = event.target.closest("[data-print-receipt]");
       if (printButton) {
+        var receiptPopup = window.open("", "_blank");
         var feeId = printButton.getAttribute("data-fee-id");
         var paymentId = printButton.getAttribute("data-payment-id");
         loadData().then(function (data) {
           var fee = data.fees.find(function (item) { return item.id === feeId; });
           var payment = fee && fee.payments.find(function (item) { return item.id === paymentId; });
-          if (fee && payment) openReceipt({ receipt_number: payment.reference }, fee, payment);
+          if (fee && payment) openReceipt({ receipt_number: payment.reference }, fee, payment, receiptPopup);
         }).catch(function (error) { window.alert(error.message || "Could not load this receipt."); });
       }
     });
@@ -193,6 +195,7 @@
         button.disabled = false;
         return;
       }
+      var receiptPopup = window.open("", "_blank");
       var paidDate = String(paymentData.get("paid_at") || "");
       var paidAt = paidDate ? new Date(paidDate + "T12:00:00").toISOString() : new Date().toISOString();
       c.rpc("record_manual_payment", {
@@ -207,7 +210,7 @@
         return loadData().then(function (fresh) {
           var fee = fresh.fees.find(function (item) { return item.id === receipt.fee_record_id; });
           var payment = fee && fee.payments.find(function (item) { return item.reference === receipt.receipt_number; });
-          if (fee && payment) openReceipt(receipt, fee, payment);
+          if (fee && payment) openReceipt(receipt, fee, payment, receiptPopup);
           render(section, fresh, "Payment recorded. Receipt " + receipt.receipt_number + " generated.");
         });
       }).catch(function (error) {
