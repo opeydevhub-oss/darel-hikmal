@@ -313,4 +313,7 @@
   } else {
     install();
   }
+
+  // Public mount hook used by PortalDashboard after it has rendered panels.
+  window.DarelFeesAdmin = { mount: mount };
 })();
