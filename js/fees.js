@@ -274,17 +274,43 @@
   }
 
   function install() {
-    if (!window.PortalDashboard || window.PortalDashboard.__feesInstalled) return;
-    window.PortalDashboard.__feesInstalled = true;
-    var original = window.PortalDashboard.renderPanels;
-    window.PortalDashboard.renderPanels = function () {
-      original.apply(this, arguments);
-      if (this.role === "admin") mount();
-    };
+    var dashboard = window.PortalDashboard;
+    if (dashboard && !dashboard.__feesInstalled) {
+      dashboard.__feesInstalled = true;
+      var original = dashboard.renderPanels;
+      dashboard.renderPanels = function () {
+        original.apply(this, arguments);
+        if (this.role === "admin") mount();
+      };
+    }
+
+    // Also observe the dashboard container. This covers cases where the
+    // portal renderer creates/replaces its panels after this script runs.
+    var container = document.querySelector("[data-dash-panels]");
+    if (container && window.MutationObserver && !container.__feesObserver) {
+      var observer = new MutationObserver(function () {
+        var shell = document.querySelector("[data-portal-dashboard]");
+        var feePanel = document.getElementById("panel-fees");
+        if (shell && shell.getAttribute("data-portal-dashboard") === "admin" && feePanel) {
+          mount();
+        }
+      });
+      observer.observe(container, { childList: true, subtree: true });
+      container.__feesObserver = observer;
+    }
+
+    // Retry once the document is ready in case the dashboard shell was not
+    // present when this file was evaluated.
+    var shell = document.querySelector("[data-portal-dashboard]");
+    if (shell && shell.getAttribute("data-portal-dashboard") === "admin" &&
+        document.getElementById("panel-fees")) {
+      mount();
+    }
   }
 
-  // portal.js is loaded immediately before this file. Install the wrapper
-  // synchronously so the first dashboard render cannot race ahead of the
-  // fee-panel integration while PortalSession is resolving authentication.
-  install();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", install, { once: true });
+  } else {
+    install();
+  }
 })();
