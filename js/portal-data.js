@@ -367,17 +367,19 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                     },
                     {
                       id: "fees", title: "Fees and payment status",
-                      intro: "Fee records entered by the school. Amounts are displayed in naira.",
-                      kind: "table", caption: "My fee records",
-                      columns: ["Description", "Amount due", "Paid", "Balance", "Due date", "Status", "Receipts"],
-                      rows: fees.map(function (fee) { var receipts = (fee.payments || []).filter(function (p) { return p.status === "recorded"; }).map(function (p) { return p.reference + " (" + money(Number(p.amount_kobo || 0) / 100) + " · " + fmtDate(p.paid_at) + ")"; }).join("; ") || "No receipts yet"; return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), money(feePaid(fee) / 100), money(feeBalance(fee) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", feeStatus(fee), receipts]; }),
-                    rowActions: fees.map(function (fee) {
-                      return (fee.payments || []).filter(function (payment) { return payment.status === "recorded"; })
-                        .map(function (payment) { return { id: payment.id, label: payment.reference }; });
-                    }),
-                      rowActions: fees.map(function (fee) {
-                        return (fee.payments || []).filter(function (payment) { return payment.status === "recorded"; })
-                          .map(function (payment) { return { id: payment.id, label: payment.reference }; });
+                      intro: "View each school fee, the total paid so far, your remaining balance and every recorded payment.",
+                      kind: "fees",
+                      feeRecords: fees.map(function (fee) {
+                        return {
+                          id: fee.id, description: fee.fee_type || "School fee",
+                          totalKobo: Number(fee.amount_due_kobo || 0),
+                          paidKobo: feePaid(fee), balanceKobo: feeBalance(fee),
+                          dueDate: fee.due_date ? fmtDate(fee.due_date) : "—",
+                          status: feeStatus(fee),
+                          payments: (fee.payments || []).filter(function (p) { return p.status === "recorded"; })
+                            .sort(function (a, b) { return new Date(b.paid_at || 0) - new Date(a.paid_at || 0); })
+                            .map(function (p) { return { receipt: p.reference, amountKobo: Number(p.amount_kobo || 0), date: fmtDate(p.paid_at), method: p.method || "—" }; })
+                        };
                       }),
                       emptyMessage: "No fee records are available yet."
                     }
@@ -569,10 +571,20 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                   },
                   {
                     id: "fees", title: "Fees and payment status",
-                    intro: "Fee records entered by the school. Amounts are displayed in naira.",
-                    kind: "table", caption: "Fee records for " + (child.full_name || "your child"),
-                    columns: ["Description", "Amount due", "Paid", "Balance", "Due date", "Status", "Receipts"],
-                    rows: fees.map(function (fee) { var receipts = (fee.payments || []).filter(function (p) { return p.status === "recorded"; }).map(function (p) { return p.reference + " (" + money(Number(p.amount_kobo || 0) / 100) + " · " + fmtDate(p.paid_at) + ")"; }).join("; ") || "No receipts yet"; return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), money(feePaid(fee) / 100), money(feeBalance(fee) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", feeStatus(fee), receipts]; }),
+                    intro: "Track fees, payments and the remaining balance for " + (child.full_name || "your child") + ".",
+                    kind: "fees",
+                    feeRecords: fees.map(function (fee) {
+                      return {
+                        id: fee.id, description: fee.fee_type || "School fee",
+                        totalKobo: Number(fee.amount_due_kobo || 0),
+                        paidKobo: feePaid(fee), balanceKobo: feeBalance(fee),
+                        dueDate: fee.due_date ? fmtDate(fee.due_date) : "—",
+                        status: feeStatus(fee),
+                        payments: (fee.payments || []).filter(function (p) { return p.status === "recorded"; })
+                          .sort(function (a, b) { return new Date(b.paid_at || 0) - new Date(a.paid_at || 0); })
+                          .map(function (p) { return { receipt: p.reference, amountKobo: Number(p.amount_kobo || 0), date: fmtDate(p.paid_at), method: p.method || "—" }; })
+                      };
+                    }),
                     emptyMessage: "No fee records are available yet."
                   }
                 ];
