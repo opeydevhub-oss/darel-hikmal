@@ -1077,3 +1077,16 @@ body.portal-body { background: var(--bg-soft); }
   .signin--designed .signin__panel { padding: 1.35rem; }
   .signin--designed .signin__aside { padding: 1.5rem; }
 }
+
+
+/* Fees and payment administration */
+.fees-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.fees-admin-grid > * { min-width: 0; }
+@media (max-width: 820px) {
+  .fees-admin-grid { grid-template-columns: minmax(0, 1fr); }
+}
