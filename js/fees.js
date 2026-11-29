@@ -283,9 +283,8 @@
     };
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", install);
-  } else {
-    install();
-  }
+  // portal.js is loaded immediately before this file. Install the wrapper
+  // synchronously so the first dashboard render cannot race ahead of the
+  // fee-panel integration while PortalSession is resolving authentication.
+  install();
 })();
