@@ -195,6 +195,31 @@
         button.disabled = false;
         return;
       }
+      var selectedFeeOption = form.elements.fee_record_id.options[form.elements.fee_record_id.selectedIndex];
+      var selectedBalance = Number(selectedFeeOption && selectedFeeOption.getAttribute("data-balance-kobo") || 0);
+      var selectedTotal = Number(selectedFeeOption && selectedFeeOption.getAttribute("data-total-kobo") || 0);
+      var selectedPaid = Number(selectedFeeOption && selectedFeeOption.getAttribute("data-paid-kobo") || 0);
+      if (!selectedFeeOption || !selectedFeeOption.value || amountKobo > selectedBalance) {
+        message.textContent = "Choose a fee record and enter an amount no greater than its outstanding balance.";
+        message.className = "notice notice--error";
+        button.disabled = false;
+        return;
+      }
+      var remainingAfterPayment = selectedBalance - amountKobo;
+      var confirmed = window.confirm(
+        "Please review before recording this payment:\\n\\n" +
+        "Total fee: " + naira(selectedTotal) + "\\n" +
+        "Previously paid: " + naira(selectedPaid) + "\\n" +
+        "Amount paid today: " + naira(amountKobo) + "\\n" +
+        "Remaining balance after payment: " + naira(remainingAfterPayment) +
+        "\\n\\nRecord this payment and generate its receipt?"
+      );
+      if (!confirmed) {
+        button.disabled = false;
+        message.textContent = "Payment not recorded. You can review or change the amount.";
+        message.className = "muted";
+        return;
+      }
       var receiptPopup = window.open("", "_blank");
       var paymentSaved = false;
       var savedReceiptNumber = "";
@@ -251,8 +276,8 @@
       terms.map(function (t) { var session = t.academic_sessions && t.academic_sessions.name ? " · " + t.academic_sessions.name : ""; return '<option value="' + esc(t.id) + '"' + (currentTerm && t.id === currentTerm.id ? " selected" : "") + '>' + esc(t.name + session) + '</option>'; }).join("") +
       '</select></label><label>Fee category<input class="form-control" name="fee_type" maxlength="80" placeholder="e.g. School fees, examination fee, uniform" required></label><label>Amount due (₦)<input class="form-control" type="number" name="amount_naira" min="0.01" step="0.01" required></label><p class="muted" data-form-message role="status"></p><button class="btn btn--primary" type="submit">Create fee record</button></form></section>' +
       '<section class="class-editor-section"><h3>Record manual payment</h3><p class="muted">Record cash, bank transfer or POS payments received by the school. Each saved payment receives its own receipt.</p><form class="form-stack" data-record-payment><label>Student fee record<select class="form-control" name="fee_record_id" required><option value="">Choose outstanding fee</option>' +
-      openFees.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(fullName(f.student) + " · " + (f.student && f.student.admission_no || "—") + " · " + f.fee_type + " · Balance " + naira(f.balance_kobo)) + '</option>'; }).join("") +
-      '</select></label><label>Amount received (₦)<input class="form-control" type="number" name="amount_naira" min="0.01" step="0.01" required></label><div class="form-grid"><label>Payment method<select class="form-control" name="method" required><option value="cash">Cash</option><option value="transfer">Bank transfer</option><option value="pos">POS</option></select></label><label>Date received<input class="form-control" type="date" name="paid_at" max="' + new Date().toISOString().slice(0,10) + '" value="' + new Date().toISOString().slice(0,10) + '" required></label></div><label>Bank / transfer reference (optional)<input class="form-control" name="provider_reference" maxlength="120" placeholder="External transaction reference"></label><p class="muted" data-form-message role="status"></p><button class="btn btn--primary" type="submit"' + (openFees.length ? "" : " disabled") + '>Save payment and generate receipt</button></form></section></div>' +
+      openFees.map(function (f) { return '<option value="' + esc(f.id) + '" data-total-kobo="' + Number(f.amount_due_kobo || 0) + '" data-paid-kobo="' + Number(f.paid_kobo || 0) + '" data-balance-kobo="' + Number(f.balance_kobo || 0) + '">' + esc(fullName(f.student) + " · " + (f.student && f.student.admission_no || "—") + " · " + f.fee_type) + '</option>'; }).join("") +
+      '</select></label><div class="form-grid"><label>Total fee amount (₦)<input class="form-control" type="text" data-total-fee readonly value="Select a fee record"></label><label>Previously paid (₦)<input class="form-control" type="text" data-previously-paid readonly value="—"></label></div><label>Amount paid today (₦)<input class="form-control" type="number" name="amount_naira" min="0.01" step="0.01" placeholder="Enter amount received today" required></label><div class="form-grid"><label>Remaining balance before payment (₦)<input class="form-control" type="text" data-balance-before readonly value="—"></label><label>Balance after this payment (₦)<input class="form-control" type="text" data-balance-after readonly value="—"></label></div><p class="muted" data-payment-preview role="status" aria-live="polite">Choose a student fee record and enter the amount received today to preview the updated balance.</p><div class="form-grid"><label>Payment method<select class="form-control" name="method" required><option value="cash">Cash</option><option value="transfer">Bank transfer</option><option value="pos">POS</option></select></label><label>Date received<input class="form-control" type="date" name="paid_at" max="' + new Date().toISOString().slice(0,10) + '" value="' + new Date().toISOString().slice(0,10) + '" required></label></div><label>Bank / transfer reference (optional)<input class="form-control" name="provider_reference" maxlength="120" placeholder="External transaction reference"></label><p class="muted" data-form-message role="status"></p><button class="btn btn--primary" type="submit"' + (openFees.length ? "" : " disabled") + '>Review and record payment</button></form></section></div>' +
       '<section class="class-editor-section mt-2"><h3>Student fee accounts</h3><p class="muted">Paid totals and balances are calculated from recorded payments. Select a receipt to print another copy.</p>' +
       (data.fees.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>Student</th><th>Fee / term</th><th>Amount due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody>' +
       data.fees.map(function (f) { return '<tr><th scope="row">' + esc(fullName(f.student)) + '<small>' + esc(f.student && f.student.admission_no || "—") + '</small></th><td>' + esc(f.fee_type + " · " + (f.term && f.term.name || "—")) + '</td><td>' + esc(naira(f.amount_due_kobo)) + '</td><td>' + esc(naira(f.paid_kobo)) + '</td><td>' + esc(naira(f.balance_kobo)) + '</td><td>' + esc(f.computed_status) + '</td></tr>'; }).join("") +
@@ -266,10 +291,41 @@
     if (paymentForm) {
       var feeSelect = paymentForm.elements.fee_record_id;
       var amountInput = paymentForm.elements.amount_naira;
-      feeSelect.addEventListener("change", function () {
-        var fee = openFees.find(function (item) { return item.id === feeSelect.value; });
-        amountInput.max = fee ? (fee.balance_kobo / 100).toFixed(2) : "";
-      });
+      var totalInput = paymentForm.querySelector("[data-total-fee]");
+      var paidInput = paymentForm.querySelector("[data-previously-paid]");
+      var beforeInput = paymentForm.querySelector("[data-balance-before]");
+      var afterInput = paymentForm.querySelector("[data-balance-after]");
+      var preview = paymentForm.querySelector("[data-payment-preview]");
+      function updatePaymentPreview() {
+        var option = feeSelect.options[feeSelect.selectedIndex];
+        var hasFee = option && option.value;
+        var total = hasFee ? Number(option.getAttribute("data-total-kobo") || 0) : 0;
+        var paid = hasFee ? Number(option.getAttribute("data-paid-kobo") || 0) : 0;
+        var balance = hasFee ? Number(option.getAttribute("data-balance-kobo") || 0) : 0;
+        var today = Math.round(Number(amountInput.value || 0) * 100);
+        totalInput.value = hasFee ? naira(total) : "Select a fee record";
+        paidInput.value = hasFee ? naira(paid) : "—";
+        beforeInput.value = hasFee ? naira(balance) : "—";
+        amountInput.max = hasFee ? (balance / 100).toFixed(2) : "";
+        if (!hasFee || !amountInput.value || !Number.isSafeInteger(today) || today <= 0) {
+          afterInput.value = "—";
+          preview.textContent = hasFee ? "Enter the amount received today to preview the new balance." : "Choose a student fee record and enter the amount received today to preview the updated balance.";
+          preview.className = "muted";
+          return;
+        }
+        if (today > balance) {
+          afterInput.value = "Amount exceeds balance";
+          preview.textContent = "The amount entered is greater than the outstanding balance. Reduce it before recording this payment.";
+          preview.className = "notice notice--error";
+          return;
+        }
+        afterInput.value = naira(balance - today);
+        preview.textContent = "After receiving " + naira(today) + " today, the student's remaining balance will be " + naira(balance - today) + ". Review these figures before recording the payment.";
+        preview.className = "notice notice--success";
+      }
+      feeSelect.addEventListener("change", updatePaymentPreview);
+      amountInput.addEventListener("input", updatePaymentPreview);
+      updatePaymentPreview();
     }
   }
 
