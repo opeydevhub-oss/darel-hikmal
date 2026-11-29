@@ -196,6 +196,8 @@
         return;
       }
       var receiptPopup = window.open("", "_blank");
+      var paymentSaved = false;
+      var savedReceiptNumber = "";
       var paidDate = String(paymentData.get("paid_at") || "");
       var paidAt = paidDate ? new Date(paidDate + "T12:00:00").toISOString() : new Date().toISOString();
       c.rpc("record_manual_payment", {
@@ -207,15 +209,25 @@
       }).then(function (result) {
         if (result.error) throw new Error(result.error.message || "Could not record this payment.");
         var receipt = result.data;
+        paymentSaved = true;
+        savedReceiptNumber = receipt.receipt_number || "";
         return loadData().then(function (fresh) {
           var fee = fresh.fees.find(function (item) { return item.id === receipt.fee_record_id; });
           var payment = fee && fee.payments.find(function (item) { return item.reference === receipt.receipt_number; });
           if (fee && payment) openReceipt(receipt, fee, payment, receiptPopup);
+          else if (receiptPopup && !receiptPopup.closed) receiptPopup.close();
           render(section, fresh, "Payment recorded. Receipt " + receipt.receipt_number + " generated.");
         });
       }).catch(function (error) {
-        message.textContent = error.message || "Could not record this payment.";
-        message.className = "notice notice--error";
+        if (paymentSaved) {
+          if (receiptPopup && !receiptPopup.closed) receiptPopup.close();
+          message.textContent = "Payment was saved successfully (receipt " + savedReceiptNumber + "), but the fee account could not refresh. Reload the page to confirm the balance and print the receipt from payment history.";
+          message.className = "notice notice--success";
+        } else {
+          if (receiptPopup && !receiptPopup.closed) receiptPopup.close();
+          message.textContent = error.message || "Could not record this payment.";
+          message.className = "notice notice--error";
+        }
         button.disabled = false;
       });
     });
