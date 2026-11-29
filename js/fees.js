@@ -100,7 +100,7 @@
       '</strong></div><div class="field"><small>Payment method</small><strong>' + esc(payment.method) +
       '</strong></div><div class="field"><small>Bank / transfer reference</small><strong>' + esc(payment.provider_reference || "Not supplied") +
       '</strong></div></div><div class="amount"><small>Amount received</small><strong>' + esc(naira(payment.amount_kobo)) +
-      '</strong></div><p class="note">This receipt confirms that the school has recorded the payment shown above. Please keep this receipt for your records. The payment balance shown on the student's portal is based on all recorded payments against this fee.</p><div class="sign"><span>School authorised signature</span><span>School stamp</span></div><button class="print" onclick="window.print()">Print receipt</button></main></body></html>';
+      '</strong></div><p class="note">This receipt confirms that the school has recorded the payment shown above. Please keep this receipt for your records. The payment balance shown on the student&#39;s portal is based on all recorded payments against this fee.</p><div class="sign"><span>School authorised signature</span><span>School stamp</span></div><button class="print" onclick="window.print()">Print receipt</button></main></body></html>';
   }
 
   function openReceipt(receipt, fee, payment, popup) {
