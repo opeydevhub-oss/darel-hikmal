@@ -1087,6 +1087,10 @@ var PortalDashboard = {
       var rows = panel.rows || [];
       return rows.length ? this.tableMarkup(panel, rows) : this.emptyMarkup(emptyMessage);
     }
+    if (panel.kind === "fees") {
+      var feeRecords = panel.feeRecords || [];
+      return feeRecords.length ? this.feesMarkup(feeRecords) : this.emptyMarkup(emptyMessage);
+    }
     if (panel.kind === "records") {
       var records = panel.records || [];
       return records.length ? this.recordsMarkup(records) : this.emptyMarkup(emptyMessage);
@@ -1148,6 +1152,33 @@ var PortalDashboard = {
       "<thead><tr>" + head + (panel.rowIds ? "<th scope=\"col\">Actions</th>" : "") +
       (panel.rowActions ? "<th scope=\"col\">Receipt copies</th>" : "") +
       "</tr></thead><tbody>" + body + "</tbody></table></div>";
+  },
+
+  feesMarkup: function (feeRecords) {
+    function moneyKobo(kobo) {
+      return "₦" + (Number(kobo || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    var totalDue = feeRecords.reduce(function (sum, fee) { return sum + Number(fee.totalKobo || 0); }, 0);
+    var totalPaid = feeRecords.reduce(function (sum, fee) { return sum + Number(fee.paidKobo || 0); }, 0);
+    var totalBalance = feeRecords.reduce(function (sum, fee) { return sum + Number(fee.balanceKobo || 0); }, 0);
+    var summary = '<div class="fee-overview" aria-label="Fee account summary">' +
+      '<div class="fee-overview__item"><span>Total fees</span><strong>' + moneyKobo(totalDue) + '</strong></div>' +
+      '<div class="fee-overview__item fee-overview__item--paid"><span>Total paid</span><strong>' + moneyKobo(totalPaid) + '</strong></div>' +
+      '<div class="fee-overview__item fee-overview__item--balance"><span>Outstanding balance</span><strong>' + moneyKobo(totalBalance) + '</strong></div></div>';
+    var cards = feeRecords.map(function (fee) {
+      var percent = Number(fee.totalKobo) > 0 ? Math.min(100, Math.round(Number(fee.paidKobo) / Number(fee.totalKobo) * 100)) : 0;
+      var paidOff = Number(fee.balanceKobo || 0) <= 0 && fee.status !== "WAIVED";
+      var tone = paidOff ? "ok" : Number(fee.paidKobo || 0) > 0 ? "due" : "late";
+      var transactions = (fee.payments || []).length
+        ? '<div class="fee-card__history"><h4>Payment history</h4><ol>' + fee.payments.map(function (payment) {
+            return '<li><span class="fee-card__history-mark" aria-hidden="true">✓</span><span class="fee-card__history-main"><strong>' + portalEscape(payment.receipt || "Recorded payment") + '</strong><small>' + portalEscape(payment.date || "Date not available") + ' · ' + portalEscape(payment.method || "—") + '</small></span><strong class="fee-card__history-amount">' + moneyKobo(payment.amountKobo) + '</strong></li>';
+          }).join("") + '</ol></div>'
+        : '<p class="fee-card__no-history">No payments have been recorded for this fee yet.</p>';
+      return '<article class="fee-card"><div class="fee-card__top"><div><span class="eyebrow">Fee account</span><h3>' + portalEscape(fee.description) + '</h3><p>Due date: ' + portalEscape(fee.dueDate || "—") + '</p></div><span class="fee-card__status fee-card__status--' + tone + '">' + portalEscape(fee.status || "UNPAID") + '</span></div>' +
+        '<div class="fee-card__amounts"><div><span>Total fee</span><strong>' + moneyKobo(fee.totalKobo) + '</strong></div><div><span>Paid so far</span><strong>' + moneyKobo(fee.paidKobo) + '</strong></div><div><span>Still to pay</span><strong>' + moneyKobo(fee.balanceKobo) + '</strong></div></div>' +
+        '<div class="fee-card__progress" role="progressbar" aria-label="Fee payment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '"><span style="width:' + percent + '%"></span></div><p class="fee-card__progress-label">' + percent + '% paid</p>' + transactions + '</article>';
+    }).join("");
+    return summary + '<div class="fee-card-list">' + cards + '</div>';
   },
 
   recordsMarkup: function (records) {
