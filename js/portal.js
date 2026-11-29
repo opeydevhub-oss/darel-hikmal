@@ -466,6 +466,10 @@ var PortalDashboard = {
         });
       });
     });
+    // Mount the fee-management UI only after the dashboard has created #panel-fees.
+    if (this.role === "admin" && window.DarelFeesAdmin) {
+      window.DarelFeesAdmin.mount();
+    }
   },
 
   subjectsMarkup: function () {
