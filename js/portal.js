@@ -1126,12 +1126,24 @@ var PortalDashboard = {
         : recordId && panel.id === "classes"
           ? '<td><div class="btn-row"><button class="btn btn--small btn--outline-navy" type="button" data-class-edit="' + portalEscape(recordId) + '">Edit</button><button class="btn btn--small btn--ghost" type="button" data-class-delete="' + portalEscape(recordId) + '">Delete</button></div></td>'
           : "";
-      return "<tr data-table-row=\"" + rowIndex + "\">" + cells + edit + "</tr>";
+      var receiptActions = panel.rowActions && panel.rowActions[rowIndex]
+        ? panel.rowActions[rowIndex].map(function (action) {
+            return '<button class="btn btn--small btn--outline-navy" type="button" data-print-fee-receipt="' +
+              portalEscape(action.id) + '" aria-label="Print receipt ' + portalEscape(action.label) + '">' +
+              "Print " + portalEscape(action.label) + "</button>";
+          }).join(" ")
+        : "";
+      var receiptCell = panel.rowActions
+        ? '<td><div class="btn-row">' + (receiptActions || '<span class="muted">No receipts yet</span>') + "</div></td>"
+        : "";
+      return "<tr data-table-row=\"" + rowIndex + "\">" + cells + edit + receiptCell + "</tr>";
     }).join("");
 
     return '<div class="table-wrap"><table class="table">' +
       "<caption>" + portalEscape(panel.caption || "Data") + "</caption>" +
-      "<thead><tr>" + head + (panel.rowIds ? "<th scope=\"col\">Actions</th>" : "") + "</tr></thead><tbody>" + body + "</tbody></table></div>";
+      "<thead><tr>" + head + (panel.rowIds ? "<th scope=\"col\">Actions</th>" : "") +
+      (panel.rowActions ? "<th scope=\"col\">Receipt copies</th>" : "") +
+      "</tr></thead><tbody>" + body + "</tbody></table></div>";
   },
 
   recordsMarkup: function (records) {
