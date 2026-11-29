@@ -79,6 +79,22 @@
     catch (e) { return ""; }
   }
 
+  function feePaid(fee) {
+    return (fee.payments || []).filter(function (payment) { return payment.status === "recorded"; })
+      .reduce(function (sum, payment) { return sum + Number(payment.amount_kobo || 0); }, 0);
+  }
+
+  function feeBalance(fee) {
+    return Math.max(0, Number(fee.amount_due_kobo || 0) - feePaid(fee));
+  }
+
+  function feeStatus(fee) {
+    if (fee.status === "waived") return "WAIVED";
+    var paid = feePaid(fee);
+    if (paid >= Number(fee.amount_due_kobo || 0)) return "PAID";
+    return paid > 0 ? "PARTIALLY PAID" : "UNPAID";
+  }
+
   function money(n) {
     if (n == null || n === "") { return ""; }
     try { return new Intl.NumberFormat(undefined, { style: "currency", currency: "NGN" }).format(Number(n)); }
@@ -211,7 +227,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
               enrolmentIds.length
                 ? client.from("attendance").select("attendance_date,status,note,enrolment_id").in("enrolment_id", enrolmentIds).order("attendance_date", { ascending: false })
                 : Promise.resolve({ data: [], error: null }),
-              client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id").eq("student_id", student.id),
+              client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id,payments(id,amount_kobo,method,reference,paid_at,status,provider_reference)").eq("student_id", student.id),
               enrolmentIds.length
                 ? client.from("results").select("id,enrolment_id,subject_id,ca_score,exam_score,total,grade,status,published_at,subject:subjects(name)").in("enrolment_id", enrolmentIds).eq("status", "published")
                 : Promise.resolve({ data: [], error: null }),
@@ -265,8 +281,8 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
               });
               var present = attendance.filter(function (a) { return a.status === "present"; }).length;
               var pct = attendance.length ? Math.round(present / attendance.length * 100) + "%" : "—";
-              var feeOutstanding = fees.filter(function (f) { return f.status !== "paid" && f.status !== "waived"; })
-                .reduce(function (sum, f) { return sum + Number(f.amount_due_kobo || 0) / 100; }, 0);
+              var feeOutstanding = fees.filter(function (f) { return f.status !== "waived"; })
+                .reduce(function (sum, f) { return sum + feeBalance(f) / 100; }, 0);
               var classLabel = classInfo ? classInfo.name + (classInfo.level ? " (" + classInfo.level + ")" : "") : "Not yet allocated";
               var resultRecords = results.map(function (result) {
                 return {
@@ -353,8 +369,8 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                       id: "fees", title: "Fees and payment status",
                       intro: "Fee records entered by the school. Amounts are displayed in naira.",
                       kind: "table", caption: "My fee records",
-                      columns: ["Description", "Amount", "Due date", "Status"],
-                      rows: fees.map(function (fee) { return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", (fee.status || "—").toUpperCase()]; }),
+                      columns: ["Description", "Amount due", "Paid", "Balance", "Due date", "Status", "Receipts"],
+                      rows: fees.map(function (fee) { var receipts = (fee.payments || []).filter(function (p) { return p.status === "recorded"; }).map(function (p) { return p.reference + " (" + money(Number(p.amount_kobo || 0) / 100) + " · " + fmtDate(p.paid_at) + ")"; }).join("; ") || "No receipts yet"; return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), money(feePaid(fee) / 100), money(feeBalance(fee) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", feeStatus(fee), receipts]; }),
                       emptyMessage: "No fee records are available yet."
                     }
                   ],
@@ -444,7 +460,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                 enrolmentIds.length
                   ? client.from("attendance").select("attendance_date,status,note,enrolment_id").in("enrolment_id", enrolmentIds).order("attendance_date", { ascending: false })
                   : Promise.resolve({ data: [], error: null }),
-                client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id").eq("student_id", child.id),
+                client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id,payments(id,amount_kobo,method,reference,paid_at,status,provider_reference)").eq("student_id", child.id),
                 client.from("announcements").select("id,title,body,created_at,audience,class_id,publish_at,expires_at,status").eq("status", "published").or("publish_at.is.null,publish_at.lte." + new Date().toISOString()).or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).order("created_at", { ascending: false }),
                 enrolmentIds.length
                   ? client.from("results").select("id,enrolment_id,subject_id,ca_score,exam_score,total,grade,status,published_at,subject:subjects(name)").in("enrolment_id", enrolmentIds).eq("status", "published")
@@ -547,8 +563,8 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                     id: "fees", title: "Fees and payment status",
                     intro: "Fee records entered by the school. Amounts are displayed in naira.",
                     kind: "table", caption: "Fee records for " + (child.full_name || "your child"),
-                    columns: ["Description", "Amount", "Due date", "Status"],
-                    rows: fees.map(function (fee) { return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", (fee.status || "—").toUpperCase()]; }),
+                    columns: ["Description", "Amount due", "Paid", "Balance", "Due date", "Status", "Receipts"],
+                    rows: fees.map(function (fee) { var receipts = (fee.payments || []).filter(function (p) { return p.status === "recorded"; }).map(function (p) { return p.reference + " (" + money(Number(p.amount_kobo || 0) / 100) + " · " + fmtDate(p.paid_at) + ")"; }).join("; ") || "No receipts yet"; return [fee.fee_type || "School fee", money(Number(fee.amount_due_kobo || 0) / 100), money(feePaid(fee) / 100), money(feeBalance(fee) / 100), fee.due_date ? fmtDate(fee.due_date) : "—", feeStatus(fee), receipts]; }),
                     emptyMessage: "No fee records are available yet."
                   }
                 ];
@@ -561,7 +577,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                       { label: "Attendance", value: attendancePct, hint: present + " of " + attendance.length + " entries marked", tone: "ok" },
                       { label: "Days absent", value: String(attendance.filter(function (a) { return a.status === "absent"; }).length), hint: "Recorded absences" },
                       { label: "Assignments", value: String(assignments.length), hint: "For linked child's class" },
-                      { label: "Fees due", value: money(fees.filter(function (fee) { return fee.status !== "paid"; }).reduce(function (sum, fee) { return sum + Number(fee.amount_due_kobo || 0) / 100; }, 0)), hint: fees.length + " fee records", tone: "alert" }
+                      { label: "Fees due", value: money(fees.filter(function (fee) { return fee.status !== "waived"; }).reduce(function (sum, fee) { return sum + feeBalance(fee) / 100; }, 0)), hint: fees.length + " fee records", tone: "alert" }
                     ],
                     panels: panels,
                     metaTerm: term ? term.name : "",
