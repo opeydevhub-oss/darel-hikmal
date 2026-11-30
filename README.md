@@ -80,6 +80,7 @@ automatically — no code changes needed.**
 | `CULTURAL_ACTIVITY_PHOTO.jpg` | Activities, cultural activities |
 | `FIRE_SERVICE_VISIT_PHOTO.jpg` | Educational visit to the Federal Fire Service, FCT Abuja |
 | `CENTRAL_MOSQUE_VISIT_PHOTO.jpg` | Educational visit to Abuja Central Mosque |
+| `INDOMIE_GIFT_DISTRIBUTION_PHOTO.jpg` | Indomie gift presentation, homepage activities and activities page |
 
 **Filename case matters when you publish.** Your computer's file system ignores case, so
 `School_logo.png` works locally but fails on Linux hosting (GitHub Pages, Netlify, Vercel).
