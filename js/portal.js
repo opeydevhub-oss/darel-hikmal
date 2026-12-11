@@ -474,16 +474,37 @@ var PortalDashboard = {
 
   subjectsMarkup: function () {
     var subjects = this.config.adminSubjects || [];
+    var classes = this.config.adminClasses || [];
+    var links = this.config.adminSubjectClasses || [];
+    function assignedNames(subjectId) {
+      return links.filter(function (link) { return link.subject_id === subjectId; }).map(function (link) {
+        var item = classes.find(function (cl) { return cl.id === link.class_id; });
+        return item ? item.name : "";
+      }).filter(Boolean);
+    }
+    function classChoices(selectedIds) {
+      selectedIds = selectedIds || [];
+      if (!classes.length) return '<p class="muted">Create classes before assigning subjects.</p>';
+      return '<fieldset class="subject-class-options"><legend>Assign to classes</legend><div class="form-grid">' +
+        classes.map(function (cl) {
+          return '<label class="subject-class-option"><input type="checkbox" name="class_ids" value="' + portalEscape(cl.id) + '"' +
+            (selectedIds.indexOf(cl.id) !== -1 ? ' checked' : '') + '> ' + portalEscape(cl.name) + '</label>';
+        }).join("") + '</div></fieldset>';
+    }
     return '<section class="panel" id="panel-subjects" data-dash-panel="subjects" hidden aria-labelledby="heading-subjects" tabindex="-1">' +
-      '<div class="panel__head"><div><span class="eyebrow">Curriculum</span><h2 id="heading-subjects">Manage subjects</h2><p>Add, rename, deactivate or delete subjects used for teacher allocations and academic records.</p></div></div>' +
-      '<form id="admin-subject-form" class="form-grid"><label>New subject<input class="form-control" name="name" maxlength="80" placeholder="e.g. Basic Science" required></label><div class="form-actions"><button class="btn btn--primary" type="submit">Add subject</button></div></form>' +
+      '<div class="panel__head"><div><span class="eyebrow">Curriculum</span><h2 id="heading-subjects">Manage subjects</h2><p>Add subjects and choose the classes that study each one. A subject can be assigned to multiple classes.</p></div></div>' +
+      '<form id="admin-subject-form" class="form-stack"><label>New subject<input class="form-control" name="name" maxlength="80" placeholder="e.g. Basic Science" required></label>' +
+      classChoices([]) +
+      '<div class="form-actions"><button class="btn btn--primary" type="submit">Add subject</button></div></form>' +
       '<div class="class-editor-list mt-1" data-admin-subject-list>' +
       (subjects.length ? subjects.map(function (item) {
-        return '<div class="class-editor-choice"><span><strong>' + portalEscape(item.name) + '</strong><small>' + (item.is_active ? 'Active' : 'Inactive') + '</small></span><span class="btn-row">' +
+        var assigned = assignedNames(item.id);
+        return '<div class="class-editor-choice" data-subject-row="' + portalEscape(item.id) + '"><span><strong>' + portalEscape(item.name) + '</strong>' +
+          '<small>' + (item.is_active ? 'Active' : 'Inactive') + ' · Classes: ' + portalEscape(assigned.length ? assigned.join(", ") : "None assigned") + '</small></span><span class="btn-row">' +
           '<button type="button" class="btn btn--small btn--outline-navy" data-subject-edit="' + portalEscape(item.id) + '">Edit</button>' +
           '<button type="button" class="btn btn--small btn--ghost" data-subject-toggle="' + portalEscape(item.id) + '" data-active="' + String(!!item.is_active) + '">' + (item.is_active ? 'Deactivate' : 'Activate') + '</button>' +
           '<button type="button" class="btn btn--small btn--ghost" data-subject-delete="' + portalEscape(item.id) + '">Delete</button></span></div>';
-      }).join('') : '<p class="muted">No subjects yet. Add Mathematics and English are already available as the starting subjects.</p>') +
+      }).join('') : '<p class="muted">No subjects yet. Add the subjects taught at the school.</p>') +
       '</div><p class="muted" data-subject-admin-message role="status"></p></section>';
   },
 
@@ -493,32 +514,83 @@ var PortalDashboard = {
     if (!section || section.dataset.subjectsBound) return;
     var form = section.querySelector("#admin-subject-form");
     var message = section.querySelector("[data-subject-admin-message]");
+
+    function selectedClassIds(scope) {
+      return portalQueryAll('input[name="class_ids"]:checked', scope).map(function (input) { return input.value; });
+    }
+    function requireClasses(ids) {
+      if (!ids.length) {
+        message.textContent = "Select at least one class for this subject.";
+        return false;
+      }
+      return true;
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      var input = form.elements.name;
-      var name = input.value.trim();
+      var name = form.elements.name.value.trim();
+      var classIds = selectedClassIds(form);
       if (!name) return;
+      if (!requireClasses(classIds)) return;
       var code = name.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10) || "SUBJECT";
+      var submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
       PortalData.createSubject({ name: name, code: code, is_active: true }).then(function (result) {
-        if (result.error) throw new Error(result.error.message || "Could not add subject.");
+        if (result.error || !result.data) throw new Error(result.error && result.error.message || "Could not add subject.");
+        return PortalData.setSubjectClasses(result.data.id, classIds);
+      }).then(function (result) {
+        if (result && result.error) throw new Error(result.error.message || "Subject saved, but its class assignments could not be saved.");
         self.refresh();
-      }).catch(function (error) { message.textContent = error.message || "Could not add subject."; });
+      }).catch(function (error) {
+        message.textContent = error.message || "Could not add subject.";
+        submit.disabled = false;
+      });
     });
+
     section.addEventListener("click", function (event) {
       var edit = event.target.closest("[data-subject-edit]");
       var toggle = event.target.closest("[data-subject-toggle]");
       var del = event.target.closest("[data-subject-delete]");
       if (edit) {
         var record = (self.config.adminSubjects || []).find(function (x) { return x.id === edit.getAttribute("data-subject-edit"); });
-        if (!record) return;
-        var name = window.prompt("Edit subject name:", record.name);
-        if (name === null) return;
-        name = name.trim();
-        if (!name) { message.textContent = "Subject name cannot be empty."; return; }
-        PortalData.updateSubject(record.id, { name: name }).then(function (result) {
-          if (result.error) throw new Error(result.error.message || "Could not update subject.");
-          self.refresh();
-        }).catch(function (error) { message.textContent = error.message || "Could not update subject."; });
+        var row = edit.closest("[data-subject-row]");
+        if (!record || !row) return;
+        var existing = row.querySelector("[data-subject-edit-form]");
+        if (existing) { existing.remove(); return; }
+        var assignedIds = (self.config.adminSubjectClasses || []).filter(function (link) {
+          return link.subject_id === record.id;
+        }).map(function (link) { return link.class_id; });
+        var classFields = (self.config.adminClasses || []).map(function (cl) {
+          return '<label class="subject-class-option"><input type="checkbox" name="class_ids" value="' + portalEscape(cl.id) + '"' +
+            (assignedIds.indexOf(cl.id) !== -1 ? ' checked' : '') + '> ' + portalEscape(cl.name) + '</label>';
+        }).join("");
+        var editor = document.createElement("form");
+        editor.setAttribute("data-subject-edit-form", "");
+        editor.className = "form-stack mt-1";
+        editor.innerHTML = '<label>Subject name<input class="form-control" name="name" maxlength="80" required value="' + portalEscape(record.name) + '"></label>' +
+          '<fieldset class="subject-class-options"><legend>Assigned classes</legend><div class="form-grid">' +
+          (classFields || '<p class="muted">No classes have been created yet.</p>') + '</div></fieldset>' +
+          '<div class="btn-row"><button class="btn btn--primary btn--small" type="submit">Save subject</button><button class="btn btn--ghost btn--small" type="button" data-cancel-subject-edit>Cancel</button></div>';
+        row.insertAdjacentElement("afterend", editor);
+        editor.querySelector("[data-cancel-subject-edit]").addEventListener("click", function () { editor.remove(); });
+        editor.addEventListener("submit", function (saveEvent) {
+          saveEvent.preventDefault();
+          var name = editor.elements.name.value.trim();
+          var classIds = selectedClassIds(editor);
+          if (!name || !requireClasses(classIds)) return;
+          var save = editor.querySelector('button[type="submit"]');
+          save.disabled = true;
+          PortalData.updateSubject(record.id, { name: name }).then(function (result) {
+            if (result.error) throw new Error(result.error.message || "Could not update subject.");
+            return PortalData.setSubjectClasses(record.id, classIds);
+          }).then(function (result) {
+            if (result && result.error) throw new Error(result.error.message || "Subject name saved, but class assignments could not be updated.");
+            self.refresh();
+          }).catch(function (error) {
+            message.textContent = error.message || "Could not update subject.";
+            save.disabled = false;
+          });
+        });
       } else if (toggle) {
         var id = toggle.getAttribute("data-subject-toggle");
         var active = toggle.getAttribute("data-active") !== "true";
