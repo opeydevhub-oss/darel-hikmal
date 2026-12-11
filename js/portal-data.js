@@ -1421,7 +1421,34 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
   };
   PortalData.createSubject = function (payload) {
     var client = c(); if (!client) { return Promise.resolve(nc()); }
-    return client.from("subjects").insert(payload).select("id,name,code,is_active").single();
+    payload = Object.assign({}, payload || {});
+    var name = String(payload.name || "").trim();
+    if (!name) {
+      return Promise.resolve({ data: null, error: { message: "Enter a subject name." } });
+    }
+    return client.from("subjects").select("id,name,code").then(function (existing) {
+      if (existing.error) return existing;
+      var rows = existing.data || [];
+      var duplicate = rows.find(function (row) {
+        return String(row.name || "").trim().toLowerCase() === name.toLowerCase();
+      });
+      if (duplicate) {
+        return { data: null, error: { message: name + " already exists. Use its Edit button to assign or change the classes instead of adding it again." } };
+      }
+      var usedCodes = rows.map(function (row) { return String(row.code || "").toUpperCase(); });
+      var base = String(payload.code || name.toUpperCase().replace(/[^A-Z0-9]+/g, "")).replace(/[^A-Z0-9]/gi, "").toUpperCase();
+      if (!base) base = "SUBJECT";
+      base = base.slice(0, 10);
+      var code = base;
+      var suffix = 2;
+      while (usedCodes.indexOf(code) !== -1) {
+        var ending = String(suffix++);
+        code = base.slice(0, 10 - ending.length) + ending;
+      }
+      payload.name = name;
+      payload.code = code;
+      return client.from("subjects").insert(payload).select("id,name,code,is_active").single();
+    });
   };
   PortalData.updateSubject = function (id, payload) {
     var client = c(); if (!client) { return Promise.resolve(nc()); }
