@@ -926,7 +926,8 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
       currentTerm(client),
       client.from("enrolments").select("student_id,class_id,session_id,status").eq("status", "active"),
       client.from("teaching_assignments").select("id,staff_id,class_id,subject_id,session_id,is_class_teacher,staff:staff(id,full_name,staff_no),classes:classes(id,name,level,arm),subject:subjects(id,name)").order("created_at"),
-      client.from("subjects").select("id,name,code,is_active").order("name")
+      client.from("subjects").select("id,name,code,is_active").order("name"),
+      client.from("subject_classes").select("subject_id,class_id")
     ]).then(function (r) {
       
 var failedQuery = r.find(function (item) {
@@ -954,6 +955,7 @@ var term = r[7].data;
 var enrolments = r[8].data || [];
 var allTeachingAssignments = r[9].data || [];
 var subjects = r[10].data || [];
+var subjectClasses = r[11].data || [];
 var currentEnrolments = term && term.session_id
   ? enrolments.filter(function (e) { return e.session_id === term.session_id; })
   : [];
@@ -1132,6 +1134,7 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
           adminSessionId: term ? term.session_id : null,
           adminTeachingAssignments: currentTeachingAssignments,
           adminSubjects: subjects,
+          adminSubjectClasses: subjectClasses,
           metaTerm: term ? term.name : "",
           metaSession: ""
         },
@@ -1427,6 +1430,21 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
   PortalData.deleteSubject = function (id) {
     var client = c(); if (!client) { return Promise.resolve(nc()); }
     return client.from("subjects").delete().eq("id", id);
+  };
+  PortalData.setSubjectClasses = function (subjectId, classIds) {
+    var client = c(); if (!client) { return Promise.resolve(nc()); }
+    var ids = Array.isArray(classIds) ? classIds.filter(Boolean) : [];
+    if (!ids.length) {
+      return client.from("subject_classes").delete().eq("subject_id", subjectId);
+    }
+    return client.from("subject_classes")
+      .upsert(ids.map(function (classId) { return { subject_id: subjectId, class_id: classId }; }),
+        { onConflict: "subject_id,class_id", ignoreDuplicates: true })
+      .then(function (saved) {
+        if (saved.error) return saved;
+        return client.from("subject_classes").delete().eq("subject_id", subjectId)
+          .not("class_id", "in", "(" + ids.join(",") + ")");
+      });
   };
   PortalData.getParentNames = function () {
     var client = c(); if (!client) { return Promise.resolve(nc()); }
