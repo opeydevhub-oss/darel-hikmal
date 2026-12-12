@@ -227,7 +227,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
               enrolmentIds.length
                 ? client.from("attendance").select("attendance_date,status,note,enrolment_id").in("enrolment_id", enrolmentIds).order("attendance_date", { ascending: false })
                 : Promise.resolve({ data: [], error: null }),
-              client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id,payments(id,amount_kobo,method,reference,paid_at,status,provider_reference)").eq("student_id", student.id),
+              client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id,payments(id,amount_kobo,method,reference,paid_at,status,provider_reference)").eq("student_id", student.id).is("archived_at", null),
               enrolmentIds.length
                 ? client.from("results").select("id,enrolment_id,subject_id,ca_score,exam_score,total,grade,status,published_at,subject:subjects(name)").in("enrolment_id", enrolmentIds).eq("status", "published")
                 : Promise.resolve({ data: [], error: null }),
@@ -470,7 +470,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                 enrolmentIds.length
                   ? client.from("attendance").select("attendance_date,status,note,enrolment_id").in("enrolment_id", enrolmentIds).order("attendance_date", { ascending: false })
                   : Promise.resolve({ data: [], error: null }),
-                client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id,payments(id,amount_kobo,method,reference,paid_at,status,provider_reference)").eq("student_id", child.id),
+                client.from("fee_records").select("id,fee_type,amount_due_kobo,status,due_date,term_id,payments(id,amount_kobo,method,reference,paid_at,status,provider_reference)").eq("student_id", child.id).is("archived_at", null),
                 client.from("announcements").select("id,title,body,created_at,audience,class_id,publish_at,expires_at,status").eq("status", "published").or("publish_at.is.null,publish_at.lte." + new Date().toISOString()).or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).order("created_at", { ascending: false }),
                 enrolmentIds.length
                   ? client.from("results").select("id,enrolment_id,subject_id,ca_score,exam_score,total,grade,status,published_at,subject:subjects(name)").in("enrolment_id", enrolmentIds).eq("status", "published")
@@ -917,10 +917,10 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
     if (!client) { return Promise.resolve(nc()); }
     return Promise.all([
       client.from("students").select("id,profile_id,admission_no,first_name,middle_name,last_name,date_of_birth,gender,status").is("deleted_at", null).order("first_name"),
-      client.from("staff").select("id,profile_id,staff_no,full_name,job_title,status").order("full_name"),
+      client.from("staff").select("id,profile_id,staff_no,full_name,job_title,status").eq("status", "active").order("full_name"),
       client.from("classes").select("id,name,level,arm").order("name"),
       client.from("admissions").select("id,applicant_name,guardian_name,class_applied,status,created_at,reviewed_by").order("created_at", { ascending: false }),
-      client.from("fee_records").select("id,student_id,term_id,fee_type,amount_due_kobo,status", { count: "exact" }),
+      client.from("fee_records").select("id,student_id,term_id,fee_type,amount_due_kobo,status", { count: "exact" }).is("archived_at", null),
       client.from("payments").select("id,fee_record_id,amount_kobo,paid_at,status", { count: "exact" }),
       client.from("announcements").select("id,title,body,audience,status,created_at").order("created_at", { ascending: false }),
       currentTerm(client),
