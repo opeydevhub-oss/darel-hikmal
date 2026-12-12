@@ -52,7 +52,7 @@
         .is("deleted_at", null).order("first_name"),
       c.from("terms").select("id,name,session_id,is_current,academic_sessions(name)")
         .order("start_date", { ascending: false }),
-      c.from("fee_records").select("id,student_id,term_id,fee_type,amount_due_kobo,status,due_date,created_at")
+      c.from("fee_records").select("id,student_id,term_id,fee_type,amount_due_kobo,status,due_date,created_at,archived_at")
         .order("created_at", { ascending: false }),
       c.from("payments").select("id,fee_record_id,amount_kobo,method,reference,paid_at,status,provider_reference")
         .order("paid_at", { ascending: false })
@@ -69,6 +69,8 @@
       payments.forEach(function (p) {
         (paymentsByFee[p.fee_record_id] = paymentsByFee[p.fee_record_id] || []).push(p);
       });
+      var archivedFees = fees.filter(function (fee) { return !!fee.archived_at; });
+      fees = fees.filter(function (fee) { return !fee.archived_at; });
       fees = fees.map(function (fee) {
         var paid = paymentTotals(paymentsByFee[fee.id]);
         return Object.assign({}, fee, {
@@ -80,7 +82,18 @@
           computed_status: statusFor(fee, paid)
         });
       });
-      return { students: students, terms: terms, fees: fees };
+      archivedFees = archivedFees.map(function (fee) {
+        var paid = paymentTotals(paymentsByFee[fee.id]);
+        return Object.assign({}, fee, {
+          student: studentMap[fee.student_id] || null,
+          term: termMap[fee.term_id] || null,
+          payments: paymentsByFee[fee.id] || [],
+          paid_kobo: paid,
+          balance_kobo: Math.max(0, Number(fee.amount_due_kobo || 0) - paid),
+          computed_status: statusFor(fee, paid)
+        });
+      });
+      return { students: students, terms: terms, fees: fees, archivedFees: archivedFees };
     });
   }
 
