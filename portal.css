@@ -1198,3 +1198,106 @@ body.portal-body { background: var(--bg-soft); }
   height: 1rem;
   accent-color: #176143;
 }
+
+
+/* ---------- Navigation usability improvements: all role dashboards ---------- */
+/* Keep dashboard navigation readable on phones instead of hiding items in a
+   sideways-scrolling strip. This is especially useful for school admins. */
+@media (max-width: 899px) {
+  .dash {
+    gap: 1rem;
+  }
+
+  .dash__side {
+    padding: 1rem;
+  }
+
+  .dash__nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: initial;
+    gap: 0.4rem;
+    overflow: visible;
+    padding: 0.25rem 0 0;
+  }
+
+  .dash__nav-link {
+    min-height: 48px;
+    height: 100%;
+    white-space: normal;
+    align-items: center;
+    line-height: 1.3;
+    padding: 0.7rem 0.75rem;
+    background: rgba(255, 255, 255, 0.055);
+  }
+
+  .dash__nav-link span {
+    overflow-wrap: anywhere;
+  }
+
+  .dash__head {
+    padding: 1.2rem;
+    align-items: flex-start;
+  }
+
+  .panel {
+    padding: 1.15rem;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.7rem;
+  }
+}
+
+.dash-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dash-menu-toggle:hover,
+.dash-menu-toggle:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dash-menu-toggle:focus-visible,
+.dash__nav-link:focus-visible {
+  outline: 3px solid var(--gold-500);
+  outline-offset: 2px;
+}
+
+.dash__nav-link {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .dash-menu-toggle {
+    margin-bottom: 0.65rem;
+  }
+
+  .dash__side {
+    max-height: calc(100vh - 6.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash__nav-link,
+  .dash-menu-toggle {
+    transition: none;
+  }
+}
