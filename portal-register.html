@@ -53,7 +53,7 @@
     if (!client) { message("Registration is unavailable right now. Please contact school administration."); return; }
     submit.disabled = true; submit.textContent = "Submitting…"; result.hidden = true;
     try {
-      var response = await client.auth.signUp({ email: email, password: password, options: { data: { full_name: name, phone: phone || null, account_type: type } } });
+      var response = await client.auth.signUp({ email: email, password: password, options: { emailRedirectTo: "https://darel-hikmah.com/portal-login.html", data: { full_name: name, phone: phone || null, account_type: type } } });
       if (response.error) throw response.error;
       message("Registration submitted. Your account remains inactive until the school approves it. Check your email if confirmation is requested.");
       form.reset();
