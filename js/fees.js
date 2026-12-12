@@ -153,7 +153,7 @@
         var feeId = printButton.getAttribute("data-fee-id");
         var paymentId = printButton.getAttribute("data-payment-id");
         loadData().then(function (data) {
-          var fee = data.fees.find(function (item) { return item.id === feeId; });
+          var fee = data.fees.concat(data.archivedFees || []).find(function (item) { return item.id === feeId; });
           var payment = fee && fee.payments.find(function (item) { return item.id === paymentId; });
           if (fee && payment) openReceipt({ receipt_number: payment.reference }, fee, payment, receiptPopup);
         }).catch(function (error) { window.alert(error.message || "Could not load this receipt."); });
