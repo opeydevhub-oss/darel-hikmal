@@ -1,119 +1,35 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#08173a">
-  <meta name="description" content="Access the Darel Hikmah International Academy online portal for students, parents, staff and administrators.">
-
-  <title>School Portal | Darel Hikmah International Academy</title>
-
+  <meta name="description" content="Choose the secure school portal for parents, students, staff and administrators at Darel Hikmah International Academy.">
+  <title>School Portals | Darel Hikmah International Academy</title>
   <link rel="icon" href="images/SCHOOL_LOGO.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="portal.css">
-
   <style>
-    .portal-coming {
-      min-height: 65vh;
-      display: grid;
-      place-items: center;
-      padding: 72px 20px;
-      background: linear-gradient(145deg, #f5f7fa 0%, #ffffff 55%, #eef2fa 100%);
-    }
-
-    .portal-coming__card {
-      width: 100%;
-      max-width: 700px;
-      padding: clamp(28px, 6vw, 56px);
-      text-align: center;
-      background: #ffffff;
-      border: 1px solid #dde3ec;
-      border-radius: 20px;
-      box-shadow: 0 18px 55px rgba(8, 23, 58, 0.09);
-    }
-
-    .portal-coming__logo {
-      width: 88px;
-      height: 88px;
-      object-fit: contain;
-      margin: 0 auto 24px;
-    }
-
-    .portal-coming__label {
-      display: inline-block;
-      margin-bottom: 18px;
-      padding: 8px 15px;
-      border-radius: 30px;
-      background: #eef2fa;
-      color: #123066;
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .portal-coming__card h1 {
-      margin-bottom: 18px;
-      color: #0c2350;
-      font-size: clamp(2rem, 6vw, 3.2rem);
-      line-height: 1.15;
-    }
-
-    .portal-coming__message {
-      max-width: 530px;
-      margin: 0 auto 28px;
-      color: #4b5668;
-      font-size: 1.05rem;
-      line-height: 1.8;
-    }
-
-    .portal-coming__note {
-      margin: 0 auto 28px;
-      padding: 16px;
-      border-left: 4px solid #c9a227;
-      border-radius: 6px;
-      background: #f5f7fa;
-      color: #4b5668;
-      text-align: left;
-      line-height: 1.7;
-    }
-
-    .portal-coming__actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-    }
-
-    .portal-coming__actions .btn {
-      min-width: 160px;
-    }
-
-    .portal-coming__motto {
-      margin-top: 28px;
-      color: #6b7688;
-      font-size: 0.9rem;
-      font-style: italic;
-    }
-
+    .portal-hub { padding: clamp(2.75rem, 7vw, 5.5rem) 0; background: radial-gradient(circle at 90% 0%, rgba(201,162,39,.13), transparent 24rem), linear-gradient(145deg,#f5f7fa 0%,#fff 58%,#eef2fa 100%); }
+    .portal-hub__intro { max-width: 48rem; margin: 0 auto 2.25rem; text-align: center; }
+    .portal-hub__intro h1 { margin-bottom: .75rem; font-size: clamp(2rem,5vw,3.25rem); }
+    .portal-hub__intro .lead { max-width: 42rem; margin: 0 auto; }
+    .portal-hub__notice { max-width: 48rem; margin: 2rem auto 0; padding: 1rem 1.2rem; border: 1px solid rgba(201,162,39,.55); border-left: 4px solid var(--gold-500); border-radius: var(--radius); background: #fffdf6; color: var(--ink-soft); }
+    .portal-hub__notice strong { color: var(--navy-800); }
+    .portal-hub__help { margin-top: 1.5rem; text-align: center; color: var(--ink-soft); }
+    .portal-hub__help a { font-weight: 700; }
+    .role-card { min-height: 100%; }
+    .role-card__icon { width: 3.25rem; height: 3.25rem; border-radius: 14px; }
+    .role-card__icon svg { width: 1.55rem; height: 1.55rem; }
+    .role-card p { margin: 0; color: var(--ink-soft); }
+    .role-card .btn { margin-top: auto; align-self: stretch; }
     @media (max-width: 480px) {
-      .portal-coming {
-        padding: 42px 16px;
-      }
-
-      .portal-coming__actions {
-        flex-direction: column;
-      }
-
-      .portal-coming__actions .btn {
-        width: 100%;
-      }
+      .portal-hub { padding: 2.5rem 0; }
+      .role-card { padding: 1.25rem; }
     }
   </style>
 </head>
-
 <body class="portal-body">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
@@ -121,23 +37,13 @@
     <div class="navbar">
       <div class="container navbar__inner">
         <a class="brand" href="index.html" aria-label="Darel Hikmah International Academy home">
-          <span class="brand__logo">
-            <img
-              src="images/SCHOOL_LOGO.png"
-              alt="Darel Hikmah International Academy logo"
-              width="64"
-              height="64"
-              style="width: 64px; height: 64px; object-fit: contain;"
-            >
-          </span>
-
+          <span class="brand__logo"><img src="images/SCHOOL_LOGO.png" alt="" width="64" height="64"></span>
           <span class="brand__text">
             <span class="brand__name">Darel Hikmah</span>
             <span class="brand__name brand__name--full">International Academy</span>
             <span class="brand__motto">Education for Positive Change</span>
           </span>
         </a>
-
         <nav aria-label="Main navigation">
           <a class="btn btn--ghost btn--small" href="index.html">Back to Home</a>
         </nav>
@@ -146,60 +52,106 @@
   </header>
 
   <main id="main-content">
-    <section class="portal-coming">
-      <div class="portal-coming__card reveal">
-        <img
-          class="portal-coming__logo"
-          src="images/SCHOOL_LOGO.png"
-          alt=""
-          width="88"
-          height="88"
-        >
-
-        <span class="portal-coming__label">Secure School Portal</span>
-
-        <h1>Welcome to the School Portal</h1>
-
-        <p class="portal-coming__message">
-          Sign in to access the school services available to your account. Students, parents and staff must use an account approved by the school.
-        </p>
-
-        <div class="portal-coming__note">
-          <strong>Need an account?</strong>
-          <p>Registration requests are reviewed by the school before access is activated. If you already have an account, sign in to continue.</p>
+    <section class="portal-hub">
+      <div class="container">
+        <div class="portal-hub__intro">
+          <p class="eyebrow">DAREL HIKMAH INTERNATIONAL ACADEMY</p>
+          <h1>Your school services, <span>in one place.</span></h1>
+          <p class="lead">Choose the portal that matches your role. Sign in with the account details issued or approved by the school.</p>
         </div>
 
-        <div class="portal-coming__actions">
-          <a class="btn btn--primary" href="portal-login.html">
-            Sign In
-          </a>
+        <div class="portal-roles" aria-label="Choose a school portal">
+          <article class="role-card">
+            <span class="role-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5"/><path d="M5.5 9.5v10h13v-10M9 19.5v-6h6v6"/></svg>
+            </span>
+            <h3>Parent Portal</h3>
+            <p>View your child's school information, attendance, results, announcements and fee records.</p>
+            <a class="btn btn--primary" href="portal-login.html">Parent sign in</a>
+          </article>
 
-          <a class="btn btn--ghost" href="portal-register.html">
-            Request an Account
-          </a>
+          <article class="role-card">
+            <span class="role-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-4 9 4-9 4-9-4Z"/><path d="M7 10v5c3 2.5 7 2.5 10 0v-5M21 8v7"/></svg>
+            </span>
+            <h3>Student Portal</h3>
+            <p>Access your class, assignments, learning materials, published results and school updates.</p>
+            <a class="btn btn--primary" href="portal-login.html">Student sign in</a>
+          </article>
+
+          <article class="role-card">
+            <span class="role-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M4.5 20c.4-4 3.2-6 7.5-6s7.1 2 7.5 6M18 4.5l2 2 3-3"/></svg>
+            </span>
+            <h3>Staff Portal</h3>
+            <p>Manage teaching activities, attendance, lesson plans, lesson notes and assigned classes.</p>
+            <a class="btn btn--primary" href="portal-login.html">Staff sign in</a>
+          </article>
+
+          <article class="role-card">
+            <span class="role-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V8l6-4 6 4v12M9 11h6M9 15h6"/></svg>
+            </span>
+            <h3>School Administration</h3>
+            <p>For authorised administrators managing admissions, pupils, staff, fees and school records.</p>
+            <a class="btn btn--navy" href="portal-login.html">Administrator sign in</a>
+          </article>
         </div>
 
-        <p class="portal-coming__motto">
-          Education for Positive Change
-        </p>
+        <div class="portal-hub__notice">
+          <strong>First time accessing the portal?</strong>
+          <p>Parents and staff can request an account. The school reviews each request before access is activated. Students should use the login details provided by the school.</p>
+          <a href="portal-register.html">Request a parent or staff account →</a>
+        </div>
+
+        <p class="portal-hub__help">Need help signing in? <a href="contact.html">Contact the school office</a> for assistance.</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" href="index.html" aria-label="Darel Hikmah International Academy home">
+            <span class="brand__logo"><img src="images/SCHOOL_LOGO.png" alt="" width="48" height="48"></span>
+            <span class="brand__text"><span class="brand__name">Darel Hikmah</span><span class="brand__name brand__name--full">International Academy</span><span class="brand__motto">Education for Positive Change</span></span>
+          </a>
+          <p class="mt-1">Western and Islamic education in Duste Alhaji, Abuja, FCT.</p>
+        </div>
+        <div>
+          <h3>Quick Links</h3>
+          <ul>
+            <li><a href="about.html">About the School</a></li>
+            <li><a href="programmes.html">Programmes and Classes</a></li>
+            <li><a href="admissions.html">Admissions</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>School Portals</h3>
+          <ul>
+            <li><a href="portal-login.html">Sign In</a></li>
+            <li><a href="portal-register.html">Request an Account</a></li>
+            <li><a href="portal-approvals.html">Registration Approvals</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Contact the School</h3>
+          <ul class="footer-contact">
+            <li><span class="footer-contact__label">Phone</span><a href="tel:+2348064738239">08064738239</a></li>
+            <li><span class="footer-contact__label">WhatsApp</span><a href="https://wa.me/2348058519527" target="_blank" rel="noopener noreferrer">08058519527</a></li>
+            <li><span class="footer-contact__label">Email</span><a href="mailto:darelhikmah@gmail.com">darelhikmah@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
       <div class="footer-bottom">
-        <p>
-          &copy; <span data-current-year>2026</span>
-          Darel Hikmah International Academy.
-          All rights reserved.
-        </p>
-
+        <p>&copy; <span data-current-year>2026</span> Darel Hikmah International Academy. All rights reserved.</p>
         <p>Education for Positive Change</p>
       </div>
     </div>
   </footer>
-
+  <button class="to-top" type="button" aria-label="Back to top of page">&uarr;</button>
   <script src="js/main.js"></script>
 </body>
 </html>
