@@ -286,6 +286,15 @@ var PortalDashboard = {
       if (toggle) toggle.setAttribute("aria-expanded", "false");
       selfFromNav(PortalDashboard, link.getAttribute("data-dash-link"));
     });
+
+    portalQueryAll("[data-dash-shortcut]").forEach(function (shortcut) {
+      shortcut.addEventListener("click", function (event) {
+        var id = shortcut.getAttribute("data-dash-shortcut");
+        if (!PortalDashboard.panelById(id)) { return; }
+        event.preventDefault();
+        PortalDashboard.activate(id, true);
+      });
+    });
   },
 
   renderHeader: function () {
