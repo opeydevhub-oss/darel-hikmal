@@ -212,7 +212,7 @@
         message("Results released. Students can now view their published scores.", "info");
       } catch (error) { message(error.message, "error"); }
     }
-    if (event.target.id === "cbt-review-report-button" && state.exam) {
+    if (clickedButton && clickedButton.id === "cbt-review-report-button" && state.exam) {
       try {
         var reports = await call("admin.review_reports", { exam_id: state.exam.id });
         var reportOut = document.getElementById("cbt-review-report-output");
