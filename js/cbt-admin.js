@@ -118,8 +118,12 @@
     document.getElementById("cbt-release-button").hidden = exam.status !== "closed";
     document.getElementById("cbt-review-report-button").hidden = !["closed", "released"].includes(exam.status);
     fillSelect(document.getElementById("cbt-invigilator-exam"), [exam], function (x) { return x.title; });
-    try { await loadQuestions(id); message("Examination selected.", "info"); }
-    catch (error) { message(error.message, "error"); }
+    try {
+      await loadQuestions(id);
+      message("Examination selected.", "info");
+      var selectedPanel = document.getElementById("cbt-selected-exam");
+      if (selectedPanel) selectedPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) { message(error.message, "error"); }
   }
   function reveal() {
     if (window.PortalDashboard) window.PortalDashboard.activate("cbt-administration", false);
