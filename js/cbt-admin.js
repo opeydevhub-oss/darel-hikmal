@@ -171,13 +171,18 @@
       '<div id="cbt-results-output" class="mt-2" hidden></div><div id="cbt-review-report-output" class="mt-2" hidden></div>' +
     '</section>';
 
+  var reportOutput = panel.querySelector("#cbt-review-report-output");
+  var selectedHeader = panel.querySelector("#cbt-selected-exam .panel__head");
+  if (reportOutput && selectedHeader) selectedHeader.after(reportOutput);
+
   var dataPanels = main.querySelector("[data-dash-panels]");
   if (dataPanels) dataPanels.after(panel);
 
   document.addEventListener("click", async function (event) {
+    var clickedButton = event.target.closest("button");
     var openButton = event.target.closest("[data-open-exam]");
     if (openButton) return openExam(openButton.getAttribute("data-open-exam"));
-    if (event.target.id === "cbt-sync-students") {
+    if (clickedButton && clickedButton.id === "cbt-sync-students") {
       try {
         var result = await call("admin.sync_students");
         message("Student directory synced: " + result.synced + " active and historical enrolment records processed.", "info");
