@@ -52,3 +52,12 @@
 ## Important data-handling note
 
 Financial payment records are append-only for auditability. Reversing a test payment removes it from the recorded-payment total and active balance calculations, while retaining the reversal entry for traceability.
+
+### Student account lifecycle additions — 31 December 2026
+- Added a student-facing **Account & password** section. Students can change their password after signing in by confirming their current password and entering a new one. The school admission number and login email are not changed by password changes.
+- The admin pupil list now offers **Reset password**. It reuses the existing student account; it does not create another account. The server verifies an active administrator and an active, non-archived student before issuing a new password. It aligns any legacy login-email mismatch with the student's permanent admission number.
+- The admission number is now read-only in the standard pupil edit form because it is the student's permanent login identifier.
+- Added **Archive student** in the pupil edit dialog. Archiving disables the student's portal profile and Auth sign-in, ends active class enrolments, and synchronizes the CBT directory. It uses the existing soft-archive pattern with deleted_at; academic, attendance, examination, fee, payment and parent-link history is retained rather than hard-deleted.
+- Deployed student-login-reset version 4 and student-archive version 1, both with JWT verification enabled and administrator checks in the function.
+- JavaScript syntax checks passed for portal.js, portal-data.js and the new student-settings.js module. Actual student password change, admin reset and pupil archive still require a real authenticated browser test before the school relies on them.
+- The pupil DHIA/2026/001 still has the legacy Auth email ending 003. The next admin password reset for this pupil will align the email to the permanent admission number 001 and issue a fresh password. A direct SQL email edit was rejected by Supabase because the Auth email column is generated; no database email values were changed by that failed attempt.
