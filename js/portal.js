@@ -53,7 +53,8 @@ var PORTAL_ICONS = {
   materials: '<path d="M4 5h6v14H4z"/><path d="M14 5h6v14h-6z"/><path d="M6 9h2M16 9h2"/>',
   pupils: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 8.5a2.5 2.5 0 1 1 0 5M17.5 19c0-2-.5-3.5-1.5-4.5"/>',
   staff: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/>',
-  activities: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>'
+  activities: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.1h-2.4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H6.7v-2.4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.1h2.4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1V14h-.1a1.7 1.7 0 0 0-1.6 1z"/>'
 };
 
 function portalIcon(name) {
@@ -235,8 +236,8 @@ var PortalDashboard = {
 
   panelById: function (id) {
     if (!this.config) { return null; }
-    if (this.role === "admin" && ["cbt-administration", "academic-sessions", "subjects"].indexOf(id) !== -1) {
-      return { id: id, title: id === "academic-sessions" ? "Academic sessions" : id === "subjects" ? "Manage subjects" : "CBT Management" };
+    if (this.role === "admin" && ["cbt-administration", "academic-sessions", "subjects", "admin-settings"].indexOf(id) !== -1) {
+      return { id: id, title: id === "academic-sessions" ? "Academic sessions" : id === "subjects" ? "Manage subjects" : id === "admin-settings" ? "Settings" : "CBT Management" };
     }
     if (this.role === "staff" && id === "cbt-staff-tools") {
       return { id: id, title: "CBT & Examinations" };
@@ -265,7 +266,7 @@ var PortalDashboard = {
     }
     nav.innerHTML = menuItems.map(function (panel) {
       return '<a class="dash__nav-link" href="#' + panel.id + '" data-dash-link="' + panel.id + '">' +
-        portalIcon(panel.kind === "register" ? "attendance" : panel.id) +
+        portalIcon(panel.kind === "register" ? "attendance" : panel.id === "admin-settings" ? "settings" : panel.id) +
         "<span>" + portalEscape(panel.title) + "</span></a>";
     }).join("");
 
