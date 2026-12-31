@@ -246,7 +246,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                 : Promise.resolve({ data: [], error: null }),
               invokeCbt("student.released_results").then(function (value) {
                 return { data: value.results || [], error: null };
-              }).catch(function () { return { data: [], error: null }; })
+              }).catch(function () { return { data: [], error: null, warning: true }; })
             ];
 
             return Promise.all(requests).then(function (r) {
@@ -265,6 +265,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
               var session = r[6].data;
               var teacherAssignments = r[7].data || [];
               var cbtResults = r[8].data || [];
+              var cbtResultsUnavailable = !!r[8].warning;
               var teacherRecords = teacherAssignments.map(function (item) {
                 var teacherName = item.staff && item.staff.full_name ? item.staff.full_name : "Teacher";
                 var subjectName = item.subject && item.subject.name ? item.subject.name : "Subject";
@@ -299,6 +300,14 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                   body: result.session_name + " · Published " + fmtDate(result.released_at)
                 };
               }));
+              if (cbtResultsUnavailable) {
+                resultRecords.push({
+                  title: "CBT results are temporarily unavailable",
+                  meta: "Online assessment service",
+                  badge: "Service notice",
+                  body: "Your other school records are still available. The assessment service could not be reached, so released CBT results may not appear yet. Please try again later or contact the school office."
+                });
+              }
               var workRecords = assignments.map(function (a) {
                 return { title: a.title, meta: (a.subject && a.subject.name ? a.subject.name + " · " : "") + (a.due_date ? "Due " + fmtDate(a.due_date) : "No due date"), badge: "Assignment", body: a.description || "" };
               }).concat(materials.map(function (m) {
@@ -502,6 +511,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                 var materials = r[5].data || [];
                 var session = r[6].data;
                 var cbtResults = r[7].data || [];
+                var cbtResultsUnavailable = !!r[7].warning;
                 var present = attendance.filter(function (a) { return a.status === "present"; }).length;
                 var attendancePct = attendance.length ? Math.round(present / attendance.length * 100) + "%" : "—";
                 var totalFees = fees.reduce(function (sum, fee) { return sum + Number(fee.amount_due_kobo || 0) / 100; }, 0);
@@ -521,6 +531,14 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
                     body: result.session_name + " · Published " + fmtDate(result.released_at)
                   };
                 }));
+                if (cbtResultsUnavailable) {
+                  resultRows.push({
+                    title: "CBT results are temporarily unavailable",
+                    meta: "Online assessment service",
+                    badge: "Service notice",
+                    body: "Your child's other school records are still available. The assessment service could not be reached, so released CBT results may not appear yet. Please try again later or contact the school office."
+                  });
+                }
                 var workRecords = assignments.map(function (a) {
                   return { title: a.title, meta: (a.subject && a.subject.name ? a.subject.name + " · " : "") + (a.due_date ? "Due " + fmtDate(a.due_date) : "No due date"), badge: "Assignment", body: a.description || "" };
                 }).concat(materials.map(function (m) {
