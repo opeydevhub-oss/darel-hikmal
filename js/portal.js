@@ -1843,15 +1843,8 @@ document.addEventListener("DOMContentLoaded", function () {
   setUpSignInForm();
 
   if (portalQuery("[data-portal-dashboard]")) {
-    if (typeof PortalSession !== "undefined") {
-      PortalSession.protect().then(function (result) {
-        if (result && result.allowed) {
-          PortalDashboard.start();
-        }
-      });
-    } else {
-      PortalDashboard.start();
-    }
+    // PortalDashboard.start() already performs the protected session check.
+    PortalDashboard.start();
   }
 
   portalQueryAll("[data-portal-sign-out]").forEach(function (button) {
