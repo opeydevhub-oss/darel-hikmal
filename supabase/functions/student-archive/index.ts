@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (!SERVICE_KEY) fail(500, "Student archive is not configured.");
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) fail(401, "Sign in to the school portal first.");
 
     const publicClient = createClient(URL, ANON_KEY, {
