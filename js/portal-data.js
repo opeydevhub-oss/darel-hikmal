@@ -1089,7 +1089,7 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
           emptyMessage: "Set the current academic session before enrolling students."
         },
         {
-          id: "pupils", title: "Manage pupils", intro: "Add, move or update pupil records.",
+          id: "pupils", title: "Manage pupils", intro: "Add, move, update or archive pupil records. Archived pupils lose portal access, while their academic history is preserved.",
           kind: "table", caption: "All pupils on roll",
           columns: ["Student no.", "Student", "Class", "Status"],
           rows: studentRows,
