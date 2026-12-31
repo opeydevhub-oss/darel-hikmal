@@ -15,34 +15,230 @@
 <div class="section-heading"><p class="eyebrow">Administrator tools</p><h1>Registration approvals</h1><p>Review pending student, parent and staff account requests. Only an active administrator can use these actions.</p></div>
 <div id="approval-status" class="notice" role="status" aria-live="polite">Checking your administrator access…</div>
 <div id="approval-list" class="approval-list"></div>
-<section class="approval-card" id="admin-promotion" hidden><h2>Authorise another administrator</h2><p>Only promote an active, approved student or staff profile. Verify the person with the school before proceeding.</p><form id="promote-form"><div class="form-field"><label for="promote-profile">Active profile ID</label><input class="form-control" id="promote-profile" name="profileId" required></div><button class="btn btn--primary" type="submit">Promote to administrator</button></form></section>
+<section class="approval-card" id="admin-promotion" hidden><h2>Authorise another administrator</h2><p>Choose a verified, active student or staff member. You do not need to enter a technical account ID.</p><form id="promote-form"><div class="form-field"><label for="promote-profile">Approved school account</label><select class="form-control" id="promote-profile" name="profileId" required disabled><option value="">Loading eligible accounts…</option></select></div><p id="promote-status" class="muted" role="status" aria-live="polite">Only active student and staff accounts are listed.</p><button class="btn btn--primary" type="submit" disabled>Grant administrator access</button></form></section>
 </div></section></main>
 <footer class="site-footer"><div class="container"><p>&copy; <span id="current-year"></span> Darel Hikmah International Academy. All rights reserved.</p></div></footer>
 <script src="js/main.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js"></script><script src="js/supabase-client.js"></script>
 <script>
-(function(){
-"use strict";
-var status=document.getElementById("approval-status"), list=document.getElementById("approval-list"), promote=document.getElementById("admin-promotion");
-function say(text){status.textContent=text;}
-function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
-async function start(){
-var client=window.SupabaseClient&&window.SupabaseClient.getClient();
-if(!client){say("The portal backend is unavailable. Contact the site administrator.");return;}
-var auth=await client.auth.getUser();
-if(auth.error||!auth.data.user){say("Please sign in with an administrator account first.");return;}
-var profile=await client.from("profiles").select("id,role,is_active").eq("id",auth.data.user.id).maybeSingle();
-if(profile.error||!profile.data||profile.data.role!=="admin"||profile.data.is_active!==true){say("Access denied. This page is for active administrators only.");return;}
-promote.hidden=false;
-var studentResult=await client.from("students").select("id,admission_no,first_name,last_name").eq("status","active").order("last_name",{ascending:true});if(studentResult.error){say("Could not load student records for parent linking: "+studentResult.error.message);return;}var studentOptions=(studentResult.data||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.first_name+" "+s.last_name+" — "+s.admission_no)+'</option>';}).join("");
-var pending=await client.from("profiles").select("id,full_name,email,phone,role,created_at").in("role",["pending_student","pending_parent","pending_staff"]).eq("is_active",false).order("created_at",{ascending:true});
-if(pending.error){say("Could not load registrations: "+pending.error.message);return;}
-if(!pending.data||!pending.data.length){say("You are signed in as an administrator. There are no pending registrations.");return;}
-say("Pending registrations: "+pending.data.length+". Confirm each person's details with the school before approval.");
-list.innerHTML=pending.data.map(function(p){var kind=p.role==="pending_staff"?"Staff":p.role==="pending_parent"?"Parent / Guardian":"Student";var needsNumber=p.role!=="pending_parent";var isParent=p.role==="pending_parent";return '<article class="approval-card"><h3>'+esc(p.full_name)+'</h3><p><strong>Type:</strong> '+kind+'</p><p><strong>Email:</strong> '+esc(p.email||"Not supplied")+'</p><p><strong>Phone:</strong> '+esc(p.phone||"Not supplied")+'</p><p><strong>Requested:</strong> '+esc(p.created_at?new Date(p.created_at).toLocaleString():"Unknown")+'</p><form class="approve-form" data-profile-id="'+esc(p.id)+'" data-role="'+esc(p.role)+'"><div class="form-field" '+(needsNumber?"":"hidden")+'><label>School record number <input class="form-control" name="recordNumber" '+(needsNumber?"required":"")+' maxlength="80" placeholder="'+(kind==="Student"?"Admission number":"Staff number")+'"></label></div>'+(isParent?'<div class="form-field"><label>Link to child <select class="form-control" name="studentId" required><option value="">Choose the correct student</option>'+studentOptions+'</select></label><small>Confirm the child’s name and admission number with the parent before approval.</small></div>':'')+'<div class="form-field"><label>Job title (staff only) <input class="form-control" name="jobTitle" maxlength="120" placeholder="Optional for staff"></label></div><p class="approval-feedback notice" data-approval-feedback role="status" aria-live="polite" hidden></p><div class="approval-actions"><button class="btn btn--primary" type="submit">Approve '+kind.toLowerCase()+'</button></div></form></article>';}).join("");
-list.querySelectorAll(".approve-form").forEach(function(form){form.addEventListener("submit",async function(event){event.preventDefault();var record=form.elements.recordNumber.value.trim();if(form.dataset.role!=="pending_parent"&&!record){say("Enter the school record number before approval.");return;}if(form.dataset.role==="pending_parent"&&!form.elements.studentId.value){say("Select the correct child before approving this parent.");return;}var button=form.querySelector("button"), feedback=form.querySelector("[data-approval-feedback]");button.disabled=true;button.textContent="Approving…";if(feedback){feedback.hidden=true;feedback.textContent="";}try{var result=await client.rpc("approve_portal_registration",{p_profile_id:form.dataset.profileId,p_record_number:record,p_job_title:form.elements.jobTitle.value.trim()||null,p_student_id:form.dataset.role==="pending_parent"?(form.elements.studentId.value||null):null});if(result.error)throw result.error;button.textContent="Approved ✓";button.disabled=true;if(feedback){feedback.hidden=false;feedback.textContent="Approved successfully. This request has been processed.";}say("Registration approved successfully. Refreshing the pending list…");await start();}catch(error){var detail=error&&error.message?error.message:"Please check the database function and permissions.";say("Approval failed: "+detail);if(feedback){feedback.hidden=false;feedback.textContent="Approval failed: "+detail;}button.disabled=false;button.textContent="Approve "+(form.dataset.role==="pending_staff"?"staff":form.dataset.role==="pending_parent"?"parent":"student");}});});
-}
-document.getElementById("promote-form").addEventListener("submit",async function(event){event.preventDefault();var client=window.SupabaseClient&&window.SupabaseClient.getClient();var id=this.elements.profileId.value.trim();if(!client||!id)return;var button=this.querySelector("button");button.disabled=true;try{var result=await client.rpc("authorise_portal_admin",{p_profile_id:id});if(result.error)throw result.error;say("Administrator authorisation completed.");this.reset();}catch(error){say("Could not authorise administrator: "+(error.message||"Check the database function and permissions."));}finally{button.disabled=false;}});
-start().catch(function(error){say("Unable to load approvals: "+(error.message||"Unknown error"));});
+(function () {
+  "use strict";
+  var status = document.getElementById("approval-status");
+  var list = document.getElementById("approval-list");
+  var promote = document.getElementById("admin-promotion");
+  var promoteForm = document.getElementById("promote-form");
+  var promoteSelect = document.getElementById("promote-profile");
+  var promoteStatus = document.getElementById("promote-status");
+  var promoteButton = promoteForm.querySelector('button[type="submit"]');
+  var UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  function say(text) { status.textContent = text; }
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  async function loadPromotionCandidates(client) {
+    promoteSelect.disabled = true;
+    promoteButton.disabled = true;
+    promoteSelect.innerHTML = '<option value="">Loading eligible accounts…</option>';
+    promoteStatus.textContent = "Checking active student and staff accounts…";
+
+    var results = await Promise.all([
+      client.from("profiles").select("id,full_name,email,role")
+        .in("role", ["student", "staff"]).eq("is_active", true).order("full_name"),
+      client.from("students").select("profile_id")
+        .eq("status", "active").is("deleted_at", null),
+      client.from("staff").select("profile_id").eq("status", "active")
+    ]);
+    var failed = results.find(function (item) { return item && item.error; });
+    if (failed) throw new Error(failed.error.message || "Could not load eligible accounts.");
+
+    var activeStudentIds = new Set((results[1].data || []).map(function (item) { return item.profile_id; }).filter(Boolean));
+    var activeStaffIds = new Set((results[2].data || []).map(function (item) { return item.profile_id; }).filter(Boolean));
+    var candidates = (results[0].data || []).filter(function (profile) {
+      return profile.role === "student" ? activeStudentIds.has(profile.id) : activeStaffIds.has(profile.id);
+    });
+
+    promoteSelect.innerHTML = '<option value="">Choose a school account…</option>' +
+      candidates.map(function (profile) {
+        var roleLabel = profile.role === "staff" ? "Staff" : "Student";
+        var label = (profile.full_name || profile.email || "School account") +
+          " · " + roleLabel + (profile.email ? " · " + profile.email : "");
+        return '<option value="' + esc(profile.id) + '">' + esc(label) + "</option>";
+      }).join("");
+
+    promoteSelect.disabled = candidates.length === 0;
+    promoteButton.disabled = candidates.length === 0;
+    promoteStatus.textContent = candidates.length
+      ? candidates.length + " active, approved account(s) are eligible. Confirm the person with the school before granting access."
+      : "There are no eligible active student or staff accounts to promote right now.";
+  }
+
+  async function start() {
+    var client = window.SupabaseClient && window.SupabaseClient.getClient();
+    if (!client) {
+      say("The portal backend is unavailable. Contact the site administrator.");
+      return;
+    }
+
+    var auth = await client.auth.getUser();
+    if (auth.error || !auth.data.user) {
+      say("Please sign in with an administrator account first.");
+      return;
+    }
+
+    var profile = await client.from("profiles").select("id,role,is_active")
+      .eq("id", auth.data.user.id).maybeSingle();
+    if (profile.error || !profile.data || profile.data.role !== "admin" || profile.data.is_active !== true) {
+      say("Access denied. This page is for active administrators only.");
+      return;
+    }
+
+    promote.hidden = false;
+    try {
+      await loadPromotionCandidates(client);
+    } catch (error) {
+      promoteSelect.innerHTML = '<option value="">Unable to load accounts</option>';
+      promoteSelect.disabled = true;
+      promoteButton.disabled = true;
+      promoteStatus.textContent = error.message || "Could not load eligible accounts.";
+    }
+
+    var studentResult = await client.from("students")
+      .select("id,admission_no,first_name,last_name")
+      .eq("status", "active").is("deleted_at", null)
+      .order("last_name", { ascending: true });
+    if (studentResult.error) {
+      say("Could not load active student records for parent linking: " + studentResult.error.message);
+      return;
+    }
+
+    var studentOptions = (studentResult.data || []).map(function (student) {
+      return '<option value="' + esc(student.id) + '">' +
+        esc(student.first_name + " " + student.last_name + " — " + student.admission_no) + "</option>";
+    }).join("");
+
+    var pending = await client.from("profiles")
+      .select("id,full_name,email,phone,role,created_at")
+      .in("role", ["pending_student", "pending_parent", "pending_staff"])
+      .eq("is_active", false)
+      .order("created_at", { ascending: true });
+    if (pending.error) {
+      say("Could not load registrations: " + pending.error.message);
+      return;
+    }
+
+    if (!pending.data || !pending.data.length) {
+      list.innerHTML = "";
+      say("You are signed in as an administrator. There are no pending registrations.");
+      return;
+    }
+
+    say("Pending registrations: " + pending.data.length + ". Confirm each person's details with the school before approval.");
+    list.innerHTML = pending.data.map(function (person) {
+      var kind = person.role === "pending_staff" ? "Staff" :
+        person.role === "pending_parent" ? "Parent / Guardian" : "Student";
+      var needsNumber = person.role !== "pending_parent";
+      var isParent = person.role === "pending_parent";
+      return '<article class="approval-card"><h3>' + esc(person.full_name) + "</h3>" +
+        "<p><strong>Type:</strong> " + kind + "</p>" +
+        "<p><strong>Email:</strong> " + esc(person.email || "Not supplied") + "</p>" +
+        "<p><strong>Phone:</strong> " + esc(person.phone || "Not supplied") + "</p>" +
+        "<p><strong>Requested:</strong> " + esc(person.created_at ? new Date(person.created_at).toLocaleString() : "Unknown") + "</p>" +
+        '<form class="approve-form" data-profile-id="' + esc(person.id) + '" data-role="' + esc(person.role) + '">' +
+        '<div class="form-field" ' + (needsNumber ? "" : "hidden") + "><label>School record number " +
+        '<input class="form-control" name="recordNumber" ' + (needsNumber ? "required" : "") +
+        ' maxlength="80" placeholder="' + (kind === "Student" ? "Admission number" : "Staff number") + '"></label></div>' +
+        (isParent
+          ? '<div class="form-field"><label>Link to child <select class="form-control" name="studentId" required><option value="">Choose the correct active student</option>' +
+            studentOptions + '</select></label><small>Archived pupil accounts are excluded. Confirm the student name and admission number with the parent.</small></div>'
+          : "") +
+        '<div class="form-field"><label>Job title (staff only) <input class="form-control" name="jobTitle" maxlength="120" placeholder="Optional for staff"></label></div>' +
+        '<p class="approval-feedback notice" data-approval-feedback role="status" aria-live="polite" hidden></p>' +
+        '<div class="approval-actions"><button class="btn btn--primary" type="submit">Approve ' + kind.toLowerCase() + "</button></div></form></article>";
+    }).join("");
+
+    list.querySelectorAll(".approve-form").forEach(function (form) {
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var record = form.elements.recordNumber.value.trim();
+        if (form.dataset.role !== "pending_parent" && !record) {
+          say("Enter the school record number before approval.");
+          return;
+        }
+        if (form.dataset.role === "pending_parent" && !form.elements.studentId.value) {
+          say("Select the correct active child before approving this parent.");
+          return;
+        }
+
+        var button = form.querySelector("button");
+        var feedback = form.querySelector("[data-approval-feedback]");
+        button.disabled = true;
+        button.textContent = "Approving…";
+        if (feedback) { feedback.hidden = true; feedback.textContent = ""; }
+
+        try {
+          var result = await client.rpc("approve_portal_registration", {
+            p_profile_id: form.dataset.profileId,
+            p_record_number: record,
+            p_job_title: form.elements.jobTitle.value.trim() || null,
+            p_student_id: form.dataset.role === "pending_parent" ? (form.elements.studentId.value || null) : null
+          });
+          if (result.error) throw result.error;
+          button.textContent = "Approved ✓";
+          button.disabled = true;
+          if (feedback) {
+            feedback.hidden = false;
+            feedback.textContent = "Approved successfully. This request has been processed.";
+          }
+          say("Registration approved successfully. Refreshing the pending list…");
+          await start();
+        } catch (error) {
+          var detail = error && error.message ? error.message : "Please check the database function and permissions.";
+          say("Approval failed: " + detail);
+          if (feedback) { feedback.hidden = false; feedback.textContent = "Approval failed: " + detail; }
+          button.disabled = false;
+          button.textContent = "Approve " +
+            (form.dataset.role === "pending_staff" ? "staff" : form.dataset.role === "pending_parent" ? "parent" : "student");
+        }
+      });
+    });
+  }
+
+  promoteForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var client = window.SupabaseClient && window.SupabaseClient.getClient();
+    var id = promoteSelect.value;
+    if (!client || !id) {
+      promoteStatus.textContent = "Choose an approved student or staff account first.";
+      return;
+    }
+    if (!UUID_PATTERN.test(id)) {
+      promoteStatus.textContent = "Choose an account from the list. Do not enter a school admission or staff number here.";
+      return;
+    }
+
+    promoteButton.disabled = true;
+    promoteButton.textContent = "Granting access…";
+    try {
+      var result = await client.rpc("authorise_portal_admin", { p_profile_id: id });
+      if (result.error) throw result.error;
+      promoteStatus.textContent = "Administrator access has been granted. The account can now use the admin sign-in option.";
+      promoteForm.reset();
+      await loadPromotionCandidates(client);
+    } catch (error) {
+      promoteStatus.textContent = "Could not grant administrator access: " +
+        (error && error.message ? error.message : "Please try again.");
+    } finally {
+      promoteButton.textContent = "Grant administrator access";
+      if (!promoteSelect.disabled) promoteButton.disabled = !promoteSelect.value;
+    }
+  });
+
+  start().catch(function (error) {
+    say("Unable to load approvals: " + (error && error.message ? error.message : "Unknown error"));
+  });
 })();
 </script>
 </body></html>
