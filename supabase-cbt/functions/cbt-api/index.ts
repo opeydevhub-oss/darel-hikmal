@@ -42,10 +42,28 @@ async function actor(req: Request): Promise<Actor> {
   if (studentToken) {
     const tokenHash = await digestSessionToken(studentToken);
     const session = await cbt.from("cbt_student_sessions")
-      .select("id,profile_id,exam_id,expires_at")
+      .select("id,profile_id,school_student_id,exam_id,expires_at")
       .eq("token_hash", tokenHash).is("revoked_at", null)
       .gt("expires_at", new Date().toISOString()).maybeSingle();
     if (session.error || !session.data) problem(401, "Your examination session has expired. Enter your student number and examination PIN again.");
+
+    // A long-lived examination token must not survive a school-side archive or
+    // deactivation. Re-check the private CBT directory on every API request.
+    const eligibility = await cbt.from("cbt_student_directory")
+      .select("school_student_id")
+      .eq("school_student_id", session.data.school_student_id)
+      .eq("profile_id", session.data.profile_id)
+      .eq("student_status", "active")
+      .maybeSingle();
+    if (eligibility.error) problem(500, "Could not verify your current student access.");
+    if (!eligibility.data) {
+      await cbt.from("cbt_student_sessions")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("id", session.data.id)
+        .is("revoked_at", null);
+      problem(403, "This student account is no longer active. Contact the school office.");
+    }
+
     return {
       id: session.data.profile_id, role: "student", school: null,
       exam_id: session.data.exam_id, session_id: session.data.id,
