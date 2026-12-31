@@ -61,3 +61,12 @@ Financial payment records are append-only for auditability. Reversing a test pay
 - Deployed student-login-reset version 4 and student-archive version 1, both with JWT verification enabled and administrator checks in the function.
 - JavaScript syntax checks passed for portal.js, portal-data.js and the new student-settings.js module. Actual student password change, admin reset and pupil archive still require a real authenticated browser test before the school relies on them.
 - The pupil DHIA/2026/001 still has the legacy Auth email ending 003. The next admin password reset for this pupil will align the email to the permanent admission number 001 and issue a fresh password. A direct SQL email edit was rejected by Supabase because the Auth email column is generated; no database email values were changed by that failed attempt.
+
+
+### Staff account lifecycle — 31 December 2026
+- Added **Remove staff access** to the administrator's staff-record editor. The action is confirmed before it runs and removes the staff member from the active staff list after a successful refresh.
+- Deployed the admin-only `staff-archive` Edge Function (version 1, JWT verification enabled). It verifies the caller is an active administrator, prevents an administrator from removing their own account, disables the linked staff profile, bans Auth sign-in, and marks the staff row inactive. It never hard-deletes the staff or profile record.
+- Historical teaching assignments, attendance, results, lesson plans, lesson notes, assignments and other staff-linked records remain intact. Current admin class/teacher views filter out inactive staff, and CBT teacher-assignment synchronization removes inactive staff from the current-session CBT assignment directory.
+- The legacy `PortalData.deleteStaff` helper now routes to the soft-archive workflow instead of issuing a destructive database delete.
+- Staff records were not removed as part of deploying this feature. Existing staff accounts remain unchanged until an administrator deliberately confirms removal in the portal.
+- JavaScript syntax checks and deployment-state checks passed. The authenticated end-to-end click test remains pending; test with an authorised admin account before relying on this workflow.
