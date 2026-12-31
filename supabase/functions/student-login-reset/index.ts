@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
         student_number: student.admission_no,
         full_name: fullName,
         login_email: loginEmail,
-        initial_password: password,
+        new_password: password,
       },
     });
   } catch (error) {
