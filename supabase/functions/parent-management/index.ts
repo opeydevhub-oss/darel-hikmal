@@ -58,8 +58,18 @@ Deno.serve(async req => {
     const action = String(body.action || "");
     const studentId = String(body.student_id || "");
     if (!studentId) fail(400, "Choose a student first.");
-    const student = await service.from("students").select("id").eq("id", studentId).maybeSingle();
+    const student = await service.from("students")
+      .select("id,status,deleted_at")
+      .eq("id", studentId)
+      .maybeSingle();
     if (student.error || !student.data) fail(404, "The selected student record was not found.");
+
+    // Allow removal of old links from archived records, but never create or
+    // restore a parent link to an inactive or archived student.
+    if (action !== "unlink" &&
+        (student.data.status !== "active" || student.data.deleted_at)) {
+      fail(409, "Parent links can only be created for an active, current student.");
+    }
 
     if (action === "unlink") {
       const parentId = String(body.parent_id || "");
