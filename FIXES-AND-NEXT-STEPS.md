@@ -14,7 +14,7 @@
 
 ### Portal and server-side code
 - Removed the duplicate protected-session check on dashboard startup.
-- Corrected admin promotion to use a selectable active school account instead of a free-text value that could be an admission number.
+- Replaced the free-text administrator-promotion field with a dropdown of verified active student/staff accounts. This prevents staff numbers such as `00125` being sent where Supabase expects a profile UUID.
 - Excluded archived pupils from parent approval, parent dashboard child lists, fee selection and active fee totals.
 - Added server-side checks preventing parents from being approved or linked to archived pupils.
 - Restricted admin promotion to active student or staff records.
@@ -25,7 +25,8 @@
 - Optimized row-level security policy expressions to evaluate `auth.uid()` once per statement instead of once per row.
 
 ### CBT and examinations
-- Deployed CBT API version 23 with automatic exam-state synchronization. Scheduled exams open when their start time arrives; open or scheduled exams close after their end time; only unfinished attempts are marked expired.
+- Deployed CBT API version 24 with automatic exam-state synchronization. Scheduled exams open when their start time arrives; open or scheduled exams close after their end time; only unfinished attempts are marked expired.
+- CBT student-session tokens are checked against the current active student directory on every API request. Tokens for archived pupils are revoked and rejected. Three outstanding CBT sessions belonging to the archived test pupil were revoked.
 - Closed the already-expired open/scheduled exams and preserved submitted attempts, scores and released results.
 - Deployed parent-management function version 3 so new parent links cannot be created for inactive or archived pupils, while old links can still be removed.
 - Backed up the deployed CBT API under `supabase-cbt/functions/cbt-api/index.ts`.
