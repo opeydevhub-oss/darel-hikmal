@@ -154,7 +154,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
 
   function parentChildren(client, parentId) {
     return client.from("parent_students")
-      .select("id,relationship,student:students!inner(id,admission_no,first_name,middle_name,last_name,gender,status)")
+      .select("id,relationship,student:students!inner(id,admission_no,first_name,middle_name,last_name,gender,status,deleted_at)")
       .eq("parent_id", parentId);
   }
 
@@ -420,7 +420,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
 
           var children = (linkRes.data || []).map(function (link) {
             var student = link.student;
-            if (!student) return null;
+            if (!student || student.deleted_at) return null;
             student.full_name = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(" ");
             student.admission_number = student.admission_no;
             return student;
@@ -973,8 +973,12 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
 
       var classById = {}; classes.forEach(function (c) { classById[c.id] = c; });
       var studentById = {}; students.forEach(function (s) { studentById[s.id] = s; });
+      // Do not count invoices attached to soft-archived pupils in active school totals.
+      var activeFeeRecords = (fees.data || []).filter(function (fee) {
+        return !!studentById[fee.student_id];
+      });
 
-                  var totalFees = (fees.data || []).reduce(function (sum, f) {
+                  var totalFees = activeFeeRecords.reduce(function (sum, f) {
         return sum + Number(f.amount_due_kobo || 0) / 100;
       }, 0);
 
@@ -986,7 +990,7 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
         }
       });
 
-      var outstanding = (fees.data || []).filter(function (f) {
+      var outstanding = activeFeeRecords.filter(function (f) {
         if (f.status === "paid" || f.status === "waived") return false;
         return Number(f.amount_due_kobo || 0) > (paymentsByFee[f.id] || 0);
       });
@@ -1039,7 +1043,7 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
           (a.status || "").toUpperCase()
         ];
       });
-        var feeRows = (fees.data || []).map(function (f) {
+        var feeRows = activeFeeRecords.map(function (f) {
         return [
           "FR-" + String(f.id).padStart(4, "0"),
           studentById[f.student_id]
