@@ -242,6 +242,9 @@ var PortalDashboard = {
     if (this.role === "staff" && id === "cbt-staff-tools") {
       return { id: id, title: "CBT & Examinations" };
     }
+    if (this.role === "student" && id === "student-account-settings") {
+      return { id: id, title: "Account & password" };
+    }
     return this.config.panels.filter(function (panel) { return panel.id === id; })[0] || null;
   },
 
@@ -263,10 +266,12 @@ var PortalDashboard = {
       menuItems.push({ id: "admin-settings", title: "Settings", kind: "settings" });
     } else if (this.role === "staff") {
       menuItems.push({ id: "cbt-staff-tools", title: "CBT & Examinations", kind: "cbt" });
+    } else if (this.role === "student") {
+      menuItems.push({ id: "student-account-settings", title: "Account & password", kind: "settings" });
     }
     nav.innerHTML = menuItems.map(function (panel) {
       return '<a class="dash__nav-link" href="#' + panel.id + '" data-dash-link="' + panel.id + '">' +
-        portalIcon(panel.kind === "register" ? "attendance" : panel.id === "admin-settings" ? "settings" : panel.id) +
+        portalIcon(panel.kind === "register" ? "attendance" : (panel.id === "admin-settings" || panel.id === "student-account-settings") ? "settings" : panel.id) +
         "<span>" + portalEscape(panel.title) + "</span></a>";
     }).join("");
 
@@ -425,6 +430,11 @@ var PortalDashboard = {
       if (window.AdminSettings) { window.AdminSettings.init(); }
     }
 
+    if (this.role === "student" && window.StudentSettings) {
+      container.insertAdjacentHTML("beforeend", window.StudentSettings.markup());
+      window.StudentSettings.init();
+    }
+
     portalQueryAll("[data-dash-panel]").forEach(function (section) {
       var panel = self.panelById(section.getAttribute("data-dash-panel"));
       if (panel && panel.kind === "register") { self.wireRegister(section, panel); }
@@ -472,7 +482,7 @@ var PortalDashboard = {
         }
         var studentName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(" ");
         var admissionNo = student.admission_no || "this student";
-        if (!window.confirm("Reset the portal login for " + studentName + " (" + admissionNo + ")? The previous password will stop working. The login email will be aligned with the current admission number.")) return;
+        if (!window.confirm("Reset the password for " + studentName + " (" + admissionNo + ")? The previous password will stop working. The permanent login email remains the student’s login identifier.")) return;
         button.disabled = true;
         button.textContent = "Resetting…";
         PortalData.resetStudentLogin(studentId).then(function (res) {
@@ -480,7 +490,7 @@ var PortalDashboard = {
           var login = res.data;
           var credentials = "Student number: " + login.student_number +
             "\nLogin email: " + login.login_email +
-            "\nTemporary password: " + login.initial_password;
+            "\nNew password: " + login.new_password;
           var dialog = document.getElementById("portal-student-login-dialog");
           if (!dialog) {
             dialog = document.createElement("dialog");
@@ -494,7 +504,7 @@ var PortalDashboard = {
             '<p><strong>Student:</strong> ' + portalEscape(login.full_name) + '</p>' +
             '<p><strong>Student number:</strong> <code>' + portalEscape(login.student_number) + '</code></p>' +
             '<p><strong>Login email:</strong> <code>' + portalEscape(login.login_email) + '</code></p>' +
-            '<p><strong>Temporary password:</strong> <code>' + portalEscape(login.initial_password) + '</code></p>' +
+            '<p><strong>New password:</strong> <code>' + portalEscape(login.new_password) + '</code></p>' +
             '<p class="muted">This password is displayed once. Copy it and share it securely with the student or guardian. The student should change it after signing in.</p>' +
             '<div class="btn-row"><button class="btn btn--primary btn--small" type="button" data-copy-reset-student-login>Copy login details</button>' +
             '<button class="btn btn--outline-navy btn--small" type="submit" value="close">Done</button></div></form>';
@@ -515,7 +525,7 @@ var PortalDashboard = {
           window.alert(error.message || "Could not reset this student's login.");
         }).finally(function () {
           button.disabled = false;
-          button.textContent = "Reset login";
+          button.textContent = "Reset password";
         });
       });
     });
@@ -848,10 +858,31 @@ var PortalDashboard = {
         '<p class="muted">Subject is optional for class teachers. Only one class teacher can be assigned to each class.</p>' +
         '<p class="muted" data-staff-assignment-message role="status">Choose the class and teaching role above, then tap Save changes to save the staff record and assignment together.</p></section>';
     }
-    html += '<p class="muted" data-editor-message role="status"></p><div class="btn-row"><button class="btn btn--primary" type="submit">Save changes</button><button class="btn btn--outline-navy" type="button" data-editor-close>Cancel</button></div></form>';
+    html += '<p class="muted" data-editor-message role="status"></p><div class="btn-row">' +
+      (kind === "pupils" ? '<button class="btn btn--ghost" type="button" data-archive-student>Archive student</button>' : '') +
+      '<button class="btn btn--primary" type="submit">Save changes</button><button class="btn btn--outline-navy" type="button" data-editor-close>Cancel</button></div></form>';
     dialog.innerHTML = html;
     if (!dialog.open) dialog.showModal();
     if (kind === "pupils") {
+      var archiveButton = dialog.querySelector("[data-archive-student]");
+      if (archiveButton) archiveButton.addEventListener("click", function () {
+        var studentName = [record.first_name, record.middle_name, record.last_name].filter(Boolean).join(" ");
+        if (!window.confirm("Archive " + studentName + "? Their portal access will be disabled and their active class enrolments will end. Academic, attendance, examination and financial history will be kept. This does not permanently delete records.")) return;
+        archiveButton.disabled = true;
+        archiveButton.textContent = "Archiving…";
+        PortalData.archiveStudent(id).then(function (result) {
+          if (result.error || !result.data) throw new Error(result.error && result.error.message || "Could not archive this student.");
+          dialog.close();
+          var message = "Student archived. Login access has been disabled and school history has been preserved.";
+          if (result.data.cbt_warning) message += "\\n\\nCBT sync warning: " + result.data.cbt_warning;
+          window.alert(message);
+          self.refresh();
+        }).catch(function (error) {
+          window.alert(error.message || "Could not archive this student.");
+          archiveButton.disabled = false;
+          archiveButton.textContent = "Archive student";
+        });
+      });
       var parentSelect = dialog.querySelector("[data-link-parent-select]");
       var parentLinks = dialog.querySelector("[data-student-parent-links]");
       function refreshParentLinks() {
@@ -1277,7 +1308,7 @@ var PortalDashboard = {
         ? '<td><div class="btn-row"><button class="btn btn--small btn--outline-navy" type="button" data-record-edit="' +
           panel.id + '" data-record-id="' + portalEscape(recordId) + '">Edit</button>' +
           (panel.id === "pupils"
-            ? '<button class="btn btn--small btn--ghost" type="button" data-student-login-reset="' + portalEscape(recordId) + '">Reset login</button>'
+            ? '<button class="btn btn--small btn--ghost" type="button" data-student-login-reset="' + portalEscape(recordId) + '">Reset password</button>'
             : "") + '</div></td>'
         : recordId && panel.id === "classes"
           ? '<td><div class="btn-row"><button class="btn btn--small btn--outline-navy" type="button" data-class-edit="' + portalEscape(recordId) + '">Edit</button><button class="btn btn--small btn--ghost" type="button" data-class-delete="' + portalEscape(recordId) + '">Delete</button></div></td>'
@@ -1538,7 +1569,7 @@ var PortalDashboard = {
             '<p><strong>Login email:</strong> <code>' + portalEscape(student.login_email || "Not returned") + '</code></p>' +
             '<p><strong>Class:</strong> ' + portalEscape(student.class_name) + '</p>' +
             '<p><strong>Initial password:</strong> <code>' + portalEscape(student.initial_password) + '</code></p>' +
-            '<p class="muted">Copy these credentials now and give them securely to the student or guardian. The initial password is shown only once.</p>' +
+            '<p class="muted">This is the student’s permanent portal account. Share the student number and login email securely. The student can change this initial password from Account & password after signing in.</p>' +
             warning +
             '<div class="btn-row"><button class="btn btn--outline-navy btn--small" type="button" data-copy-student-credentials>Copy credentials</button>' +
             '<button class="btn btn--primary btn--small" type="button" data-refresh-students>Refresh dashboard</button></div></div>';
