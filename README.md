@@ -42,10 +42,10 @@ DAREL-HIKMAH-SCHOOL-WEBSITE/
 ├── admissions.html     Admission enquiry form and contact options
 ├── portal.html         Portal home: the four portals explained
 ├── portal-login.html   Shared sign-in screen
-├── portal-student.html Student dashboard (demonstration)
-├── portal-parent.html  Parent dashboard (demonstration)
-├── portal-staff.html   Teacher dashboard (demonstration)
-├── portal-admin.html   Administrator dashboard (demonstration)
+├── portal-student.html Student dashboard (live Supabase data)
+├── portal-parent.html  Parent dashboard (live Supabase data)
+├── portal-staff.html   Staff and teaching dashboard
+├── portal-admin.html   Administrator dashboard and school operations
 ├── contact.html        Address, telephone, WhatsApp, email
 ├── css/
 │   ├── style.css       Brand colours, base layout, shared components, motion
@@ -53,8 +53,8 @@ DAREL-HIKMAH-SCHOOL-WEBSITE/
 │   └── portal.css      Portal screens only: menu, panels, tables, states
 ├── js/
 │   ├── main.js         Menu, image fallbacks, reveal, form and all site motion
-│   ├── portal-data.js  Fictional sample data for the portal screens
-│   └── portal.js       Portal screens, sign-in seam, loading/empty/error states
+│   ├── portal-data.js  Live school data, dashboard queries and portal actions
+│   └── portal.js       Shared authentication, dashboards, forms and portal actions
 ├── images/             School logo and photographs
 └── README.md           This file
 ```
@@ -177,9 +177,10 @@ Change it there and in the links if the number changes.
 - **The admission form does not send anything.** It has no server. It only checks the
   fields you typed and then prepares a WhatsApp message for you to send yourself. It does
   not save, store or deliver enquiries.
-- **The portal screens are a frontend demonstration.** The layouts, menus, tables and
-  states are finished and working in your browser, but there is **no sign-in, no account
-  and no server**. See section 7b for exactly what is real and what is not.
+- **The portal is connected to live school services.** Sign-in, role checks, student,
+  parent, staff and administrator dashboards use Supabase. The CBT and examination
+  service runs in a separate Supabase project. See section 7b for the current architecture
+  and the remaining production checks.
 - **Some sections are marked "Information to be confirmed".** These are deliberate
   placeholders for details the school has not supplied yet, such as fees, term dates, age
   requirements, school office hours and the vision statement. Nothing has been invented.
@@ -187,7 +188,7 @@ Change it there and in the links if the number changes.
 
 ---
 
-## 7b. The portal: what works and what does not
+## 7b. The portal: live services and operational notes
 
 Six pages make up the portal:
 
@@ -200,63 +201,55 @@ Six pages make up the portal:
 | `portal-staff.html` | Teacher dashboard |
 | `portal-admin.html` | Administrator dashboard |
 
-### What is real
+### Live features
 
-- The screens, the four different menus, the tables, the badges and the summary figures.
-- The **loading state** — grey placeholder rows while information is on its way.
-- The **empty state** — a clear "nothing to show yet" panel instead of a blank space.
-- The **error state** — a plain message saying what failed, with a button to try again.
-- The **form messages** — every field that is wrong explains what to do about it.
-- The **demonstration banner** on every portal page, so no screen can ever be mistaken for
-  a working one.
+- Shared email/password authentication with role checks and protected admin, staff,
+  parent and student dashboards.
+- Student enrolment with generated admission numbers and one-time account credentials.
+- Parent account creation, linking and unlinking, with server-side checks against
+  inactive or archived student records.
+- School records for classes, subjects, enrolments, staff assignments, attendance,
+  results, announcements, learning materials and lesson planning.
+- Fee records, manual payment recording, printable receipts and append-only payment
+  audit history. Reversed payments do not count toward balances or appear as recorded.
+- Administrator settings for account details and dashboard appearance.
+- Computer-based examinations, invigilator PIN access, student attempts, teacher marking
+  and released results through the separate CBT service.
 
-### What is not real — please read this
+### Backend architecture
 
-- **No sign-in works.** `PortalAuth.signIn()` in `js/portal.js` returns an error on purpose.
-  It never reads a password, never sends a request and never writes to your browser's
-  storage.
-- **No password is requested.** The password field on `portal-login.html` is
-  **disabled**, so a real password cannot be typed into it by accident.
-- **Nothing is saved.** The teacher's register, the demo buttons and every other control
-  change what is on screen and nothing else.
-- **All data is invented.** Pupils are written as "Pupil A" to "Pupil D" and staff as
-  "Teacher One" onwards, so no real child or member of staff can be identified. Every
-  panel carries a "Sample data" tag, and every table has a caption saying what it is.
-- **No results are invented.** The results screens show the columns a report card will
-  have, with the marks left blank and a note explaining why. The grade key underneath is
-  curriculum information, not a score.
-- **Fees are not real money.** Invoices carry placeholder amounts and the reference
-  numbers are made up. No payment is taken and no bank or transfer details appear anywhere.
+The portal uses two Supabase projects. The main school project stores profiles, pupils,
+parents, staff, classes, fees and academic records. A separate CBT project stores
+examinations, questions, exam authorizations, attempts and released CBT results.
 
-### Connecting a backend later (Supabase)
+The browser uses only the public publishable key configured in `js/config.js`.
+Privileged server credentials belong in Supabase Edge Function secrets and must never
+be copied into browser JavaScript.
 
-The portal was built so that connecting a real service does not mean rewriting it.
+- `js/portal-data.js` contains the shared data layer for the four dashboards.
+- `js/portal-session.js` protects dashboard pages and checks the signed-in role.
+- `supabase/functions/` contains the main project's server-side account functions.
+- `supabase/migrations/` contains the main database schema and security changes.
+- `supabase-cbt/functions/cbt-api/index.ts` is the repository backup of the deployed CBT API.
+- `js/fees.js`, `js/lesson-plans.js`, `js/lesson-workflow.js`, `js/cbt-admin.js`
+  and `js/cbt-staff.js` provide the related admin and staff tools.
 
-Every screen reads its information through one object, `PortalData`, in `js/portal.js`:
+### Operational notes
 
-```js
-PortalData.getDashboard(role)   // → { data, error }
-PortalData.getResultsSubjects() // → { data, error }
-PortalData.getRegister()        // → { data, error }
-```
+The school database and account permissions are live. A code review and static checks do
+not replace a real browser sign-in and role-by-role acceptance test. Before a school-wide
+rollout, test each role with approved accounts, verify the generated student credentials,
+and confirm that the deployed custom domain serves the latest commits.
 
-Each one currently returns sample data after a short delay. To connect Supabase, replace
-the body of each function with a query — the return shape is already the same:
+Payment receipts are kept in the audit history. A test payment that has been reversed is
+not a recorded payment and does not affect active balances, but the reversal record remains
+for accounting traceability.
 
-```js
-PortalData.getDashboard = function (role) {
-  return supabase.from("dashboards").select("*").eq("role", role).single();
-};
-```
-
-The dashboards, tables, badges, empty states and error messages will then show real data
-with no other changes. Sign-in works the same way: replace the body of `PortalAuth`
-with the Supabase client.
-
-Before any of that goes live, the school needs: secure accounts for each group, a database
-of records, access rules that keep each group to its own information, payment records kept
-by the school office rather than collected on this website, and a record of who changed
-what. That work is not part of this frontend.
+The Supabase security advisor may still report overlapping permissive policies where
+administrator policies and role-specific policies intentionally cover the same action.
+Do not remove those policies without reviewing the combined access rules. Enable leaked
+password protection in the Supabase Auth security settings as a separate project-level
+security task.
 
 ---
 
@@ -400,10 +393,10 @@ section that is `position: relative`, and give it a different shape and position
 2. Replace every "Information to be confirmed" box with confirmed school information.
 3. Have the school approve all wording and pupil images.
 4. Check the contact details and WhatsApp number.
-5. Decide whether the portal will go live. If so, connect a backend as described in
-   section 7b and keep the demonstration banner until sign-in really works.
+5. Run a live sign-in and role-by-role acceptance test for admin, staff, parent and
+   student accounts on the published custom domain.
 6. Connect a form service if you want the admission form to deliver enquiries.
-7. Upload the folder to your hosting and open `index.html` online.
+7. Publish the latest repository commit, then verify the portal pages and backend functions on the custom domain.
 
 ---
 
