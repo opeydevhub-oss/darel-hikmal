@@ -1,24 +1,53 @@
-# Darel Hikmah Portal — code review fixes
+# Darel Hikmah Portal — audit and repair log
 
-## Fixed in this copy
+**Audit date:** 31 December 2026  
+**Repository:** `opeydevhub-oss/darel-hikmal`
 
-- Fixed a missing closing brace in `js/portal-session.js` that caused a JavaScript syntax error and prevented dashboard session protection from loading.
-- Fixed `js/portal-data.js` assigning `PortalData` as an undeclared variable inside strict mode. It now creates the local adapter and exposes it on `window` safely.
-- Updated the sign-in form to match the existing live Supabase authentication flow: email + password, with the account role read from `profiles` after authentication. The obsolete role picker and admission/staff-number-only flow no longer conflict with the JavaScript.
-- Made sign-in failures caused by a network/service error display a useful message instead of leaving an unhandled promise rejection.
-- Kept the existing HTML/CSS layout and school website pages; this is a targeted repair, not a redesign.
+## Completed repairs
 
-## Important: what still requires your Supabase project
+### Test data and school records
+- Archived the three test student records instead of deleting them.
+- Disabled the archived student test logins and the separate test parent login.
+- Changed the current genuine pupil's admission number to `DHIA/2026/001`; the next generated number is `DHIA/2026/002`.
+- Updated the CBT student directory to match the official admission number and marked the archived test pupil inactive.
+- Reversed the test payment of **₦50,000** and archived its associated fee record. It no longer counts as a recorded payment, active invoice, fee total or student balance. The payment reversal remains in the financial audit trail; the accounting record was not hard-deleted.
 
-Static code checks cannot confirm that the database is live or that migrations have been applied. Before calling the portal production-ready:
+### Portal and server-side code
+- Removed the duplicate protected-session check on dashboard startup.
+- Corrected admin promotion to use a selectable active school account instead of a free-text value that could be an admission number.
+- Excluded archived pupils from parent approval, parent dashboard child lists, fee selection and active fee totals.
+- Added server-side checks preventing parents from being approved or linked to archived pupils.
+- Restricted admin promotion to active student or staff records.
+- Improved admin settings error handling so account lookup and preference-save failures are visible.
+- Replaced silent CBT result fallbacks with an explicit service notice while keeping the rest of the student or parent dashboard available.
+- Kept reversed payments out of payment history and active balances.
+- Tightened parent and staff row-level security helper functions to require active linked profiles; parent access also checks that the pupil is not archived.
+- Optimized row-level security policy expressions to evaluate `auth.uid()` once per statement instead of once per row.
 
-1. Confirm the Supabase project URL and **publishable** key in `js/config.js` belong to the intended project. Never put a `service_role` key or database password in browser code.
-2. Apply the SQL migrations to that project in the documented order: schema, helper functions, then security policies. Do not blindly re-run migrations that have already been applied.
-3. Create at least one administrator Auth user and its matching `public.profiles` row with `role = 'admin'` and `is_active = true`. Provision staff, parent, and student accounts with matching profile and linked records as required.
-4. Test login, wrong-role access, inactive accounts, direct dashboard URLs, and each data operation using separate test accounts. Verify Row Level Security in Supabase before entering real pupil data.
-5. Host over HTTPS. A static frontend cannot protect a database if RLS policies are missing or too permissive.
+### CBT and examinations
+- Deployed CBT API version 23 with automatic exam-state synchronization. Scheduled exams open when their start time arrives; open or scheduled exams close after their end time; only unfinished attempts are marked expired.
+- Closed the already-expired open/scheduled exams and preserved submitted attempts, scores and released results.
+- Deployed parent-management function version 3 so new parent links cannot be created for inactive or archived pupils, while old links can still be removed.
+- Backed up the deployed CBT API under `supabase-cbt/functions/cbt-api/index.ts`.
 
-## Checks performed here
+## Verification performed
 
-- All JavaScript files pass `node --check`.
-- This environment cannot log in to your Supabase project or verify its remote database state, so remote authentication and database queries still need a live test.
+- All 14 JavaScript files pass syntax compilation.
+- Inline JavaScript on the portal pages passes syntax compilation.
+- Checked 16 site pages and 423 local asset references; no missing local references were found.
+- Compared CBT action names used by the admin, staff and shared portal scripts with the deployed CBT API; no missing actions were found.
+- The recent CBT Edge Function log window showed no failed HTTP requests.
+- Live database checks confirm one active pupil, three archived test pupil records, no active fee records, no recorded payments and one reversed test payment.
+- Migration files were saved to the repository for the approval, parent/staff RLS and RLS query-plan changes.
+
+## Remaining checks and known advisories
+
+- A real browser sign-in and click-through test was not performed in this audit. The account credentials were not used to impersonate a user. Test the published admin, staff, parent and student flows in the browser before school-wide use.
+- The custom domain could not be fetched by the external page checker during this audit. Confirm GitHub Pages/custom-domain publishing has picked up the latest commits.
+- Supabase still reports **Leaked Password Protection Disabled**. This is a project-level Auth setting and could not be changed through the available project-management connection.
+- Supabase reports multiple permissive policies on some tables because administrator access and role-specific access policies overlap. These were left intact rather than risk changing school access rules. Review and consolidate them only with a full policy-by-policy access test.
+- Several SECURITY DEFINER helper functions are intentionally executable by authenticated users for RLS checks and controlled portal actions. Their admin, profile, parent and staff checks were reviewed; do not revoke them blindly.
+
+## Important data-handling note
+
+Financial payment records are append-only for auditability. Reversing a test payment removes it from the recorded-payment total and active balance calculations, while retaining the reversal entry for traceability.
