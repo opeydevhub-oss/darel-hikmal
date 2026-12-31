@@ -1190,7 +1190,16 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
     var client = c();
     if (!client) return Promise.resolve(nc());
     return client.functions.invoke("student-login-reset", { body: { student_id: studentId } }).then(function (res) {
-      if (res.error) return { data: null, error: { message: res.error.message || "Student login reset failed." } };
+      if (res.error) return { data: null, error: { message: res.error.message || "Student password reset failed." } };
+      if (res.data && res.data.error) return { data: null, error: { message: res.data.error } };
+      return { data: res.data && res.data.data ? res.data.data : res.data, error: null };
+    });
+  };
+  PortalData.archiveStudent = function (studentId) {
+    var client = c();
+    if (!client) return Promise.resolve(nc());
+    return client.functions.invoke("student-archive", { body: { student_id: studentId } }).then(function (res) {
+      if (res.error) return { data: null, error: { message: res.error.message || "Student archive failed." } };
       if (res.data && res.data.error) return { data: null, error: { message: res.data.error } };
       return { data: res.data && res.data.data ? res.data.data : res.data, error: null };
     });
