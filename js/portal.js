@@ -789,7 +789,7 @@ var PortalDashboard = {
     }
     var fields = kind === "pupils"
       ? [["admission_no","Admission number","text",true],["first_name","First name","text",true],["middle_name","Middle name","text",false],["last_name","Last name","text",true],["date_of_birth","Date of birth","date",false],["gender","Gender","gender",false],["class_id","Current class","class",false],["status","Status","status",true]]
-      : [["staff_no","Staff number","text",true],["full_name","Full name","text",true],["job_title","Staff designation (optional)","text",false],["status","Account status","status",true]];
+      : [["staff_no","Staff number","text",true],["full_name","Full name","text",true],["job_title","Staff designation (optional)","text",false]];
     var html = '<form id="portal-record-editor-form" class="form-stack" data-kind="' + kind + '" data-id="' + portalEscape(id) + '">' +
       '<div class="panel__head"><div><span class="eyebrow">School records</span><h2>Edit ' + (kind === "pupils" ? "student" : "staff") +
       ' record</h2></div><button type="button" class="btn btn--ghost btn--small" data-editor-close>Close</button></div>';
@@ -860,10 +860,32 @@ var PortalDashboard = {
         '<p class="muted" data-staff-assignment-message role="status">Choose the class and teaching role above, then tap Save changes to save the staff record and assignment together.</p></section>';
     }
     html += '<p class="muted" data-editor-message role="status"></p><div class="btn-row">' +
-      (kind === "pupils" ? '<button class="btn btn--ghost" type="button" data-archive-student>Archive student</button>' : '') +
+      (kind === "pupils" ? '<button class="btn btn--ghost" type="button" data-archive-student>Archive student</button>' : '<button class="btn btn--ghost" type="button" data-archive-staff>Remove staff access</button>') +
       '<button class="btn btn--primary" type="submit">Save changes</button><button class="btn btn--outline-navy" type="button" data-editor-close>Cancel</button></div></form>';
     dialog.innerHTML = html;
     if (!dialog.open) dialog.showModal();
+    if (kind === "staff") {
+      var removeStaffButton = dialog.querySelector("[data-archive-staff]");
+      if (removeStaffButton) removeStaffButton.addEventListener("click", function () {
+        var staffName = record.full_name || record.staff_no || "this staff member";
+        if (!window.confirm("Remove " + staffName + " from the staff portal? Their staff login will be disabled, active teaching access will stop, and their school records and historical work will be preserved. This does not permanently delete their records.")) return;
+        removeStaffButton.disabled = true;
+        removeStaffButton.textContent = "Removing access…";
+        PortalData.archiveStaff(id, self.config.adminSessionId || null).then(function (result) {
+          if (result.error || !result.data) throw new Error(result.error && result.error.message || "Could not remove staff access.");
+          dialog.close();
+          var message = "Staff access removed. The account is disabled and historical school records have been preserved.";
+          if (result.data.cbt_warning) message += "\\n\\nCBT synchronization warning: " + result.data.cbt_warning;
+          window.alert(message);
+          self.refresh();
+        }).catch(function (error) {
+          window.alert(error.message || "Could not remove staff access.");
+          removeStaffButton.disabled = false;
+          removeStaffButton.textContent = "Remove staff access";
+        });
+      });
+    }
+
     if (kind === "pupils") {
       var archiveButton = dialog.querySelector("[data-archive-student]");
       if (archiveButton) archiveButton.addEventListener("click", function () {
