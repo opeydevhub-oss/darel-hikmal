@@ -1186,6 +1186,15 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
   PortalData.createStudent = function (payload) {
     return PortalData.enrolStudent(payload);
   };
+  PortalData.resetStudentLogin = function (studentId) {
+    var client = c();
+    if (!client) return Promise.resolve(nc());
+    return client.functions.invoke("student-login-reset", { body: { student_id: studentId } }).then(function (res) {
+      if (res.error) return { data: null, error: { message: res.error.message || "Student login reset failed." } };
+      if (res.data && res.data.error) return { data: null, error: { message: res.data.error } };
+      return { data: res.data && res.data.data ? res.data.data : res.data, error: null };
+    });
+  };
   PortalData.updateStudent = function (id, payload) {
     var client = c(); if (!client) { return Promise.resolve(nc()); }
     var studentPayload = Object.assign({}, payload);
