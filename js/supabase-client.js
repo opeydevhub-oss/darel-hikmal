@@ -6,13 +6,12 @@
 
    It is deliberately defensive:
      - If the CDN script has not loaded yet, it returns null instead of
-       throwing, so the demonstration still works.
-     - If the credentials in js/config.js are still the placeholders, it
-       returns null. The portal then falls back to its existing demonstration
-       data until the backend is connected.
+       throwing; portal pages display a connection error rather than crashing.
+     - If the credentials in js/config.js are placeholders, it returns null.
+       Live authentication and data access require the configured project.
 
-   Nothing here authenticates anyone. Authentication, queries and writes are
-   added later, through this one client. */
+   This module creates the shared browser client. Portal authentication,
+   role checks, database queries and writes use this client. */
 
 var SupabaseClient = (function () {
   var client = null;
