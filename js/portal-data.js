@@ -943,7 +943,7 @@ return client.from("terms").select("id,name,session_id").eq("is_current", true).
       client.from("announcements").select("id,title,body,audience,status,created_at").order("created_at", { ascending: false }),
       currentTerm(client),
       client.from("enrolments").select("student_id,class_id,session_id,status").eq("status", "active"),
-      client.from("teaching_assignments").select("id,staff_id,class_id,subject_id,session_id,is_class_teacher,staff:staff(id,full_name,staff_no),classes:classes(id,name,level,arm),subject:subjects(id,name)").order("created_at"),
+      client.from("teaching_assignments").select("id,staff_id,class_id,subject_id,session_id,is_class_teacher,staff:staff(id,full_name,staff_no,status),classes:classes(id,name,level,arm),subject:subjects(id,name)").order("created_at"),
       client.from("subjects").select("id,name,code,is_active").order("name"),
       client.from("subject_classes").select("subject_id,class_id")
     ]).then(function (r) {
@@ -978,7 +978,7 @@ var currentEnrolments = term && term.session_id
   ? enrolments.filter(function (e) { return e.session_id === term.session_id; })
   : [];
 var currentTeachingAssignments = term && term.session_id
-  ? allTeachingAssignments.filter(function (a) { return a.session_id === term.session_id; })
+  ? allTeachingAssignments.filter(function (a) { return a.session_id === term.session_id && a.staff && a.staff.status === "active"; })
   : [];
 var assignmentsByClass = {};
 var assignmentsByStaff = {};
@@ -1200,6 +1200,17 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
     if (!client) return Promise.resolve(nc());
     return client.functions.invoke("student-archive", { body: { student_id: studentId } }).then(function (res) {
       if (res.error) return { data: null, error: { message: res.error.message || "Student archive failed." } };
+      if (res.data && res.data.error) return { data: null, error: { message: res.data.error } };
+      return { data: res.data && res.data.data ? res.data.data : res.data, error: null };
+    });
+  };
+  PortalData.archiveStaff = function (staffId, sessionId) {
+    var client = c();
+    if (!client) return Promise.resolve(nc());
+    return client.functions.invoke("staff-archive", {
+      body: { staff_id: staffId, session_id: sessionId || null }
+    }).then(function (res) {
+      if (res.error) return { data: null, error: { message: res.error.message || "Staff access removal failed." } };
       if (res.data && res.data.error) return { data: null, error: { message: res.data.error } };
       return { data: res.data && res.data.data ? res.data.data : res.data, error: null };
     });
