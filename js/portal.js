@@ -479,8 +479,8 @@ var PortalDashboard = {
           if (res.error || !res.data) throw new Error(res.error && res.error.message || "Could not reset this student's login.");
           var login = res.data;
           var credentials = "Student number: " + login.student_number +
-            "\\nLogin email: " + login.login_email +
-            "\\nTemporary password: " + login.initial_password;
+            "\nLogin email: " + login.login_email +
+            "\nTemporary password: " + login.initial_password;
           var dialog = document.getElementById("portal-student-login-dialog");
           if (!dialog) {
             dialog = document.createElement("dialog");
