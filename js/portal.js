@@ -1475,6 +1475,10 @@ var PortalDashboard = {
       PortalData.enrolStudent(payload).then(function (res) {
         if (res.error || !res.data) throw new Error(res.error && res.error.message || "Student enrolment failed.");
         var student = res.data;
+        if (!student.login_email && student.student_number) {
+          var loginSlug = String(student.student_number).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          student.login_email = "dhia-" + loginSlug + "@students.darelhikmah.school";
+        }
         var parentModeValue = payload.parent_mode || "none";
         if (parentModeValue === "existing" || parentModeValue === "new") {
           var parentPayload = {
