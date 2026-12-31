@@ -80,37 +80,25 @@ Deno.serve(async (req: Request) => {
       fail(409, "This student's portal profile is not active.");
     }
 
-    const loginEmail = studentEmail(student.admission_no);
+    // The email is the student's permanent login identifier. Password recovery
+    // must never create a new account or silently replace that identifier.
+    const loginEmail = String(profile.email || "");
+    if (!loginEmail || !loginEmail.toLowerCase().endsWith("@students.darelhikmah.school")) {
+      fail(409, "This student does not have a valid permanent school login email. Ask the administrator to review the account.");
+    }
     const duplicate = await service.from("profiles").select("id")
       .eq("email", loginEmail).neq("id", profile.id).limit(1).maybeSingle();
-    if (duplicate.error) fail(500, "Could not verify whether the student login email is available.");
-    if (duplicate.data) fail(409, "The login email generated from this admission number is already assigned to another profile. Ask the administrator to resolve the duplicate before resetting.");
+    if (duplicate.error) fail(500, "Could not verify the student's permanent login email.");
+    if (duplicate.data) fail(409, "This login email is assigned to another profile. Ask the administrator to resolve the duplicate before resetting.");
 
     const password = makePassword();
-    const previousEmail = profile.email;
-
-    // Keep the profile's contact/login email in step with the canonical student login.
-    const profileUpdate = await service.from("profiles")
-      .update({ email: loginEmail, updated_at: new Date().toISOString() })
-      .eq("id", profile.id).select("id").maybeSingle();
-    if (profileUpdate.error || !profileUpdate.data) {
-      fail(500, "Could not update the student's profile email.");
-    }
-
-    // This privileged operation runs only after the administrator and student are verified.
+    // Only the password changes. The student's login email and admission number remain unchanged.
     const authUpdate = await service.auth.admin.updateUserById(profile.id, {
-      email: loginEmail,
       password,
       email_confirm: true,
     });
     if (authUpdate.error) {
-      if (previousEmail) {
-        await service.from("profiles").update({
-          email: previousEmail,
-          updated_at: new Date().toISOString(),
-        }).eq("id", profile.id);
-      }
-      fail(409, authUpdate.error.message || "Supabase Auth could not update this student's login.");
+      fail(409, authUpdate.error.message || "Supabase Auth could not reset this student's password.");
     }
 
     const fullName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(" ");
