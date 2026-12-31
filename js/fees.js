@@ -48,8 +48,8 @@
     var c = client();
     if (!c) return Promise.reject(new Error("The school database is not connected."));
     return Promise.all([
-      c.from("students").select("id,admission_no,first_name,middle_name,last_name,status")
-        .is("deleted_at", null).order("first_name"),
+      c.from("students").select("id,admission_no,first_name,middle_name,last_name,status,deleted_at")
+        .order("first_name"),
       c.from("terms").select("id,name,session_id,is_current,academic_sessions(name)")
         .order("start_date", { ascending: false }),
       c.from("fee_records").select("id,student_id,term_id,fee_type,amount_due_kobo,status,due_date,created_at,archived_at")
@@ -59,18 +59,26 @@
     ]).then(function (results) {
       var failed = results.find(function (r) { return r && r.error; });
       if (failed) throw new Error(failed.error.message || "Could not load fee records.");
-      var students = results[0].data || [];
+      var allStudents = results[0].data || [];
+      // Keep archived pupils available for historical receipts, but not for new fees.
+      var students = allStudents.filter(function (student) { return !student.deleted_at; });
       var terms = results[1].data || [];
       var fees = results[2].data || [];
       var payments = results[3].data || [];
       var studentMap = {}, termMap = {}, paymentsByFee = {};
-      students.forEach(function (s) { studentMap[s.id] = s; });
+      allStudents.forEach(function (s) { studentMap[s.id] = s; });
       terms.forEach(function (t) { termMap[t.id] = t; });
       payments.forEach(function (p) {
         (paymentsByFee[p.fee_record_id] = paymentsByFee[p.fee_record_id] || []).push(p);
       });
-      var archivedFees = fees.filter(function (fee) { return !!fee.archived_at; });
-      fees = fees.filter(function (fee) { return !fee.archived_at; });
+      var archivedFees = fees.filter(function (fee) {
+        var student = studentMap[fee.student_id];
+        return !!fee.archived_at || !student || !!student.deleted_at;
+      });
+      fees = fees.filter(function (fee) {
+        var student = studentMap[fee.student_id];
+        return !fee.archived_at && !!student && !student.deleted_at;
+      });
       fees = fees.map(function (fee) {
         var paid = paymentTotals(paymentsByFee[fee.id]);
         return Object.assign({}, fee, {
