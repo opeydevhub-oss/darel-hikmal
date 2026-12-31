@@ -1270,9 +1270,11 @@ currentEnrolments.forEach(function (e) { enrolmentByStudent[e.student_id] = e; }
           });
       });
   };
+  // Compatibility alias: staff removal is always a soft archive, never a hard delete.
   PortalData.deleteStaff = function (id) {
-    var client = c(); if (!client) { return Promise.resolve(nc()); }
-    return client.from("staff").delete().eq("id", id);
+    var sessionId = window.PortalDashboard && window.PortalDashboard.config
+      ? window.PortalDashboard.config.adminSessionId : null;
+    return PortalData.archiveStaff(id, sessionId);
   };
   PortalData.setStaffTeachingAssignment = function (staffId, payload) {
     var client = c(); if (!client) { return Promise.resolve(nc()); }
