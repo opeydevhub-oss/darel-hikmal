@@ -482,7 +482,7 @@ var PortalDashboard = {
         }
         var studentName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(" ");
         var admissionNo = student.admission_no || "this student";
-        if (!window.confirm("Reset the password for " + studentName + " (" + admissionNo + ")? The previous password will stop working. The permanent login email remains the student’s login identifier.")) return;
+        if (!window.confirm("Reset the password for " + studentName + " (" + admissionNo + ")? The previous password will stop working. The login email is based on the student’s permanent admission number. This will correct it if it is out of sync; the student number will not change.")) return;
         button.disabled = true;
         button.textContent = "Resetting…";
         PortalData.resetStudentLogin(studentId).then(function (res) {
@@ -814,6 +814,7 @@ var PortalDashboard = {
       } else {
         html += '<input class="form-control" type="' + field[2] + '" name="' + field[0] + '"' +
           (field[3] ? " required" : "") +
+          (kind === "pupils" && field[0] === "admission_no" ? ' readonly aria-readonly="true" title="Permanent student login identifier"' : "") +
           (field[0] === "job_title" ? ' placeholder="e.g. Teaching Staff"' : "") +
           ' value="' + portalEscape(value) + '">';
       }
