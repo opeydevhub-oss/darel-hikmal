@@ -1344,3 +1344,62 @@ html[data-admin-theme="dark"] .table tbody tr:hover { background:#223149; }
 html[data-admin-theme="dark"] .empty-state,
 html[data-admin-theme="dark"] .record { background:#182437; border-color:#34445d; color:#e5eaf2; }
 @media(max-width:600px) { .admin-settings__choices { grid-template-columns:1fr; } }
+
+
+/* Admin Settings access point and complete dashboard dark theme */
+.dash__who-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .45rem;
+  padding: .32rem .6rem;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 999px;
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.dash__who-settings:hover { background: rgba(255,255,255,.12); color: #fff; }
+.dash__who-settings:focus-visible { outline: 3px solid var(--gold-500); outline-offset: 3px; }
+
+html[data-admin-theme="dark"] .dash__main .panel h1,
+html[data-admin-theme="dark"] .dash__main .panel h3,
+html[data-admin-theme="dark"] .dash__main .panel h4,
+html[data-admin-theme="dark"] .dash__main .panel h5,
+html[data-admin-theme="dark"] .dash__main .panel legend,
+html[data-admin-theme="dark"] .dash__main .panel label {
+  color: #e5eaf2;
+}
+html[data-admin-theme="dark"] .admin-settings__section { border-color: #34445d; }
+html[data-admin-theme="dark"] .admin-settings__label,
+html[data-admin-theme="dark"] .admin-settings .form-field__hint { color: #b8c4d6; }
+html[data-admin-theme="dark"] .dash__main .panel input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+html[data-admin-theme="dark"] .dash__main .panel select,
+html[data-admin-theme="dark"] .dash__main .panel textarea {
+  background: #101a2a;
+  border-color: #40516a;
+  color: #f2f5fa;
+}
+html[data-admin-theme="dark"] .dash__main .panel input::placeholder,
+html[data-admin-theme="dark"] .dash__main .panel textarea::placeholder { color: #91a1b8; }
+html[data-admin-theme="dark"] .dash__main .panel a:not(.btn) { color: #9fc8ff; }
+html[data-admin-theme="dark"] .dash__main .btn--outline-navy {
+  border-color: #8294ad;
+  color: #e5eaf2;
+  background: transparent;
+}
+html[data-admin-theme="dark"] .dash__main .btn--ghost { color: #e5eaf2; }
+html[data-admin-theme="dark"] .dash__main fieldset,
+html[data-admin-theme="dark"] .dash__main .class-editor-choice,
+html[data-admin-theme="dark"] .dash__main .class-subject-add,
+html[data-admin-theme="dark"] .dash__main .subject-class-options {
+  background: #182437;
+  border-color: #34445d;
+  color: #e5eaf2;
+}
+html[data-admin-theme="dark"] .dash__main .class-editor-choice small { color: #b8c4d6; }
+html[data-admin-theme="dark"] .dash__main .table tbody tr:nth-child(even) { background: #152237; }
+@media (max-width:600px) {
+  .dash__who-settings { justify-content: center; }
+}
