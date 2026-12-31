@@ -26,7 +26,12 @@
   }
 
   function savePrefs(prefs) {
-    try { localStorage.setItem(storageKey(), JSON.stringify(prefs)); } catch (e) {}
+    try {
+      localStorage.setItem(storageKey(), JSON.stringify(prefs));
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function applyPrefs(prefs) {
@@ -87,8 +92,13 @@
         select.value = prefs[select.getAttribute("data-admin-pref")] || defaults[select.getAttribute("data-admin-pref")];
         select.addEventListener("change", function () {
           prefs[select.getAttribute("data-admin-pref")] = select.value;
-          savePrefs(prefs);
+          var saved = savePrefs(prefs);
           applyPrefs(prefs);
+          if (!saved) {
+            message(prefsMessage, "This setting is active for now, but the browser could not save it for next time.", "error");
+          } else {
+            message(prefsMessage, "Dashboard preference saved.", "ok");
+          }
         });
       });
 
@@ -96,18 +106,28 @@
       var prefsMessage = document.querySelector("[data-admin-prefs-message]");
       if (reset) reset.addEventListener("click", function () {
         prefs = Object.assign({}, defaults);
-        savePrefs(prefs);
+        var saved = savePrefs(prefs);
         applyPrefs(prefs);
         document.querySelectorAll("[data-admin-pref]").forEach(function (el) {
           el.value = prefs[el.getAttribute("data-admin-pref")];
         });
-        message(prefsMessage, "Dashboard appearance has been restored to its defaults.", "ok");
+        message(
+          prefsMessage,
+          saved
+            ? "Dashboard appearance has been restored to its defaults."
+            : "Default appearance is active for now, but the browser could not save it for next time.",
+          saved ? "ok" : "error"
+        );
       });
 
       if (!c) return;
 
       c.auth.getUser().then(function (res) {
-        if (res.error || !res.data || !res.data.user) return;
+        if (res.error || !res.data || !res.data.user) {
+          var unavailableEmail = document.querySelector("[data-admin-settings-email]");
+          if (unavailableEmail) unavailableEmail.textContent = "Account details unavailable. Refresh or sign in again.";
+          return;
+        }
         userId = res.data.user.id;
         var email = document.querySelector("[data-admin-settings-email]");
         if (email) email.textContent = res.data.user.email || "Not available";
@@ -119,7 +139,10 @@
         document.querySelectorAll("[data-admin-pref]").forEach(function (el) {
           el.value = prefs[el.getAttribute("data-admin-pref")];
         });
-      }).catch(function () {});
+      }).catch(function () {
+        var email = document.querySelector("[data-admin-settings-email]");
+        if (email) email.textContent = "Could not load account details. Refresh or sign in again.";
+      });
 
       var form = document.querySelector("[data-admin-password-form]");
       if (form) form.addEventListener("submit", function (event) {
