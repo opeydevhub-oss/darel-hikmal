@@ -134,6 +134,7 @@ Deno.serve(async (req: Request) => {
       data: {
         student_id: saved.data.student_id,
         student_number: admissionNo,
+        login_email: email,
         full_name: fullName,
         class_name: classRow.data.name,
         initial_password: password,
