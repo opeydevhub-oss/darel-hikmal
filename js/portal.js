@@ -259,6 +259,7 @@ var PortalDashboard = {
       menuItems.push({ id: "academic-sessions", title: "Academic sessions", kind: "academic-sessions" });
       menuItems.push({ id: "subjects", title: "Manage subjects", kind: "subjects" });
       menuItems.push({ id: "cbt-administration", title: "CBT Management", kind: "cbt" });
+      menuItems.push({ id: "admin-settings", title: "Settings", kind: "settings" });
     } else if (this.role === "staff") {
       menuItems.push({ id: "cbt-staff-tools", title: "CBT & Examinations", kind: "cbt" });
     }
@@ -417,9 +418,10 @@ var PortalDashboard = {
     });
 
     if (this.role === "admin") {
-      container.insertAdjacentHTML("beforeend", self.academicSessionsMarkup() + self.subjectsMarkup());
+      container.insertAdjacentHTML("beforeend", self.academicSessionsMarkup() + self.subjectsMarkup() + (window.AdminSettings ? window.AdminSettings.markup() : ""));
       self.loadAcademicSessions();
       self.wireSubjectsPanel();
+      if (window.AdminSettings) { window.AdminSettings.init(); }
     }
 
     portalQueryAll("[data-dash-panel]").forEach(function (section) {
