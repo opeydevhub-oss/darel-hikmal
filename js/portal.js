@@ -486,7 +486,7 @@ var PortalDashboard = {
         button.disabled = true;
         button.textContent = "Resetting…";
         PortalData.resetStudentLogin(studentId).then(function (res) {
-          if (res.error || !res.data) throw new Error(res.error && res.error.message || "Could not reset this student's login.");
+          if (res.error || !res.data) throw new Error(res.error && res.error.message || "Could not reset this student's password.");
           var login = res.data;
           var credentials = "Student number: " + login.student_number +
             "\nLogin email: " + login.login_email +
@@ -499,13 +499,13 @@ var PortalDashboard = {
             document.body.appendChild(dialog);
           }
           dialog.innerHTML = '<form method="dialog" class="form-stack">' +
-            '<div class="panel__head"><div><span class="eyebrow">Student account</span><h2>Login reset complete</h2></div>' +
+            '<div class="panel__head"><div><span class="eyebrow">Student account</span><h2>Password reset complete</h2></div>' +
             '<button class="btn btn--ghost btn--small" type="submit" value="close">Close</button></div>' +
             '<p><strong>Student:</strong> ' + portalEscape(login.full_name) + '</p>' +
             '<p><strong>Student number:</strong> <code>' + portalEscape(login.student_number) + '</code></p>' +
             '<p><strong>Login email:</strong> <code>' + portalEscape(login.login_email) + '</code></p>' +
             '<p><strong>New password:</strong> <code>' + portalEscape(login.new_password) + '</code></p>' +
-            '<p class="muted">This password is displayed once. Copy it and share it securely with the student or guardian. The student should change it after signing in.</p>' +
+            '<p class="muted">The permanent student account remains active. Copy this new password and share it securely with the student or guardian. The student can change it from Account & password after signing in.</p>' +
             '<div class="btn-row"><button class="btn btn--primary btn--small" type="button" data-copy-reset-student-login>Copy login details</button>' +
             '<button class="btn btn--outline-navy btn--small" type="submit" value="close">Done</button></div></form>';
           if (!dialog.open) dialog.showModal();
